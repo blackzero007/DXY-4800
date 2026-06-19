@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Keyboard, Sparkles, ArrowRight } from 'lucide-react';
+import { Keyboard, Sparkles, ArrowRight, Volume2 } from 'lucide-react';
 import Piano from '@/components/Piano';
 import RecordingControls from '@/components/RecordingControls';
+import TimbreSelector from '@/components/TimbreSelector';
+import { useAudio } from '@/hooks/useAudio';
 import { melodyApi } from '@/services/api';
 import { MelodyNote } from '@shared/types';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [publishSuccess, setPublishSuccess] = useState(false);
+  const { timbreName } = useAudio();
 
   const handlePublish = async (notes: MelodyNote[], duration: number) => {
     try {
@@ -85,7 +88,16 @@ const Home: React.FC = () => {
           </div>
         </div>
 
+        <div className="mb-6">
+          <TimbreSelector />
+        </div>
+
         <div className="mb-10">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Volume2 className="w-4 h-4 text-neon-purple" />
+            <span className="text-white/50 text-sm">当前音色：</span>
+            <span className="gradient-text font-semibold text-base">{timbreName}</span>
+          </div>
           <RecordingControls onPublish={handlePublish} />
         </div>
 

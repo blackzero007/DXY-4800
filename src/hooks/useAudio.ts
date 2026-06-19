@@ -1,10 +1,78 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PianoKey } from '@/utils/pianoKeys';
+
+export type WaveformType = 'sine' | 'square' | 'sawtooth' | 'triangle';
+
+export type PresetTimbre = 'piano' | 'organ' | 'musicbox';
+
+export interface TimbreConfig {
+  waveform: WaveformType;
+  filterType: BiquadFilterType;
+  filterFreq: number;
+  filterQ: number;
+  attackTime: number;
+  decayTime: number;
+  sustainLevel: number;
+  releaseTime: number;
+  peakGain: number;
+}
+
+export const WAVEFORM_LABELS: Record<WaveformType, string> = {
+  sine: '正弦波',
+  square: '方波',
+  sawtooth: '锯齿波',
+  triangle: '三角波',
+};
+
+export const PRESET_LABELS: Record<PresetTimbre, string> = {
+  piano: '钢琴',
+  organ: '风琴',
+  musicbox: '八音盒',
+};
+
+export const PRESET_CONFIGS: Record<PresetTimbre, TimbreConfig> = {
+  piano: {
+    waveform: 'triangle',
+    filterType: 'lowpass',
+    filterFreq: 4000,
+    filterQ: 0.8,
+    attackTime: 0.005,
+    decayTime: 0.25,
+    sustainLevel: 0.25,
+    releaseTime: 0.3,
+    peakGain: 0.7,
+  },
+  organ: {
+    waveform: 'sine',
+    filterType: 'lowpass',
+    filterFreq: 2500,
+    filterQ: 1.5,
+    attackTime: 0.02,
+    decayTime: 0.1,
+    sustainLevel: 0.6,
+    releaseTime: 0.15,
+    peakGain: 0.5,
+  },
+  musicbox: {
+    waveform: 'sine',
+    filterType: 'highpass',
+    filterFreq: 800,
+    filterQ: 2,
+    attackTime: 0.003,
+    decayTime: 0.15,
+    sustainLevel: 0.1,
+    releaseTime: 0.5,
+    peakGain: 0.6,
+  },
+};
 
 class AudioEngine {
   private audioContext: AudioContext | null = null;
   private activeOscillators: Map<string, { oscillator: OscillatorNode; gainNode: GainNode }> = new Map();
   private masterGain: GainNode | null = null;
+  private timbreConfig: TimbreConfig = PRESET_CONFIGS.piano;
+  private currentPreset: PresetTimbre | null = 'piano';
+  private onTimbreChangeCallbacks: Set<() => void> = new Set();
 
   getContext(): AudioContext {
     if (!this.audioContext) {
@@ -19,27 +87,67 @@ class AudioEngine {
     return this.audioContext;
   }
 
+  getTimbreConfig(): TimbreConfig {
+    return { ...this.timbreConfig };
+  }
+
+  setTimbreConfig(config: Partial<TimbreConfig>): void {
+    this.timbreConfig = { ...this.timbreConfig, ...config };
+    this.currentPreset = null;
+    this.notifyChange();
+  }
+
+  getCurrentPreset(): PresetTimbre | null {
+    return this.currentPreset;
+  }
+
+  setPreset(preset: PresetTimbre): void {
+    this.timbreConfig = { ...PRESET_CONFIGS[preset] };
+    this.currentPreset = preset;
+    this.notifyChange();
+  }
+
+  setOnTimbreChange(callback: () => void): () => void {
+    this.onTimbreChangeCallbacks.add(callback);
+    return () => {
+      this.onTimbreChangeCallbacks.delete(callback);
+    };
+  }
+
+  private notifyChange(): void {
+    this.onTimbreChangeCallbacks.forEach((cb) => cb());
+  }
+
+  getCurrentTimbreName(): string {
+    if (this.currentPreset) {
+      return PRESET_LABELS[this.currentPreset];
+    }
+    return `自定义 · ${WAVEFORM_LABELS[this.timbreConfig.waveform]}`;
+  }
+
   playNote(pianoKey: PianoKey): void {
     const ctx = this.getContext();
     if (this.activeOscillators.has(pianoKey.note)) {
       this.stopNote(pianoKey);
     }
 
+    const { waveform, filterType, filterFreq, filterQ, attackTime, decayTime, sustainLevel, peakGain } = this.timbreConfig;
+
     const oscillator = ctx.createOscillator();
     const gainNode = ctx.createGain();
     const filter = ctx.createBiquadFilter();
 
-    oscillator.type = 'triangle';
+    oscillator.type = waveform;
     oscillator.frequency.value = pianoKey.frequency;
 
-    filter.type = 'lowpass';
-    filter.frequency.value = 2000;
-    filter.Q.value = 1;
+    filter.type = filterType;
+    filter.frequency.value = filterFreq;
+    filter.Q.value = filterQ;
 
     const now = ctx.currentTime;
     gainNode.gain.setValueAtTime(0, now);
-    gainNode.gain.linearRampToValueAtTime(0.8, now + 0.01);
-    gainNode.gain.exponentialRampToValueAtTime(0.3, now + 0.3);
+    gainNode.gain.linearRampToValueAtTime(peakGain, now + attackTime);
+    gainNode.gain.exponentialRampToValueAtTime(Math.max(sustainLevel * peakGain, 0.001), now + attackTime + decayTime);
 
     oscillator.connect(filter);
     filter.connect(gainNode);
@@ -55,39 +163,45 @@ class AudioEngine {
 
     const ctx = this.getContext();
     const now = ctx.currentTime;
+    const { releaseTime } = this.timbreConfig;
     active.gainNode.gain.cancelScheduledValues(now);
     active.gainNode.gain.setValueAtTime(active.gainNode.gain.value, now);
-    active.gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    active.oscillator.stop(now + 0.25);
+    active.gainNode.gain.exponentialRampToValueAtTime(0.001, now + releaseTime);
+    active.oscillator.stop(now + releaseTime + 0.05);
     this.activeOscillators.delete(pianoKey.note);
     return ctx.currentTime;
   }
 
   playNoteTimed(pianoKey: PianoKey, startTime: number, duration: number): void {
     const ctx = this.getContext();
+    const { waveform, filterType, filterFreq, filterQ, attackTime, decayTime, sustainLevel, releaseTime, peakGain } = this.timbreConfig;
+
     const oscillator = ctx.createOscillator();
     const gainNode = ctx.createGain();
     const filter = ctx.createBiquadFilter();
 
-    oscillator.type = 'triangle';
+    oscillator.type = waveform;
     oscillator.frequency.value = pianoKey.frequency;
 
-    filter.type = 'lowpass';
-    filter.frequency.value = 2000;
-    filter.Q.value = 1;
+    filter.type = filterType;
+    filter.frequency.value = filterFreq;
+    filter.Q.value = filterQ;
 
     const start = ctx.currentTime + startTime;
+    const effectiveDuration = Math.max(duration, attackTime + decayTime + 0.05);
+    const sustainEnd = start + effectiveDuration;
     gainNode.gain.setValueAtTime(0, start);
-    gainNode.gain.linearRampToValueAtTime(0.8, start + 0.01);
-    gainNode.gain.exponentialRampToValueAtTime(0.3, start + Math.min(duration * 0.3, 0.3));
-    gainNode.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    gainNode.gain.linearRampToValueAtTime(peakGain, start + attackTime);
+    gainNode.gain.exponentialRampToValueAtTime(Math.max(sustainLevel * peakGain, 0.001), start + attackTime + decayTime);
+    gainNode.gain.setValueAtTime(Math.max(sustainLevel * peakGain, 0.001), sustainEnd);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, sustainEnd + releaseTime);
 
     oscillator.connect(filter);
     filter.connect(gainNode);
     gainNode.connect(this.masterGain!);
 
     oscillator.start(start);
-    oscillator.stop(start + duration + 0.05);
+    oscillator.stop(sustainEnd + releaseTime + 0.05);
   }
 }
 
@@ -95,9 +209,14 @@ const audioEngine = new AudioEngine();
 
 export function useAudio() {
   const startTimeRef = useRef<number>(0);
+  const [timbreName, setTimbreName] = useState(audioEngine.getCurrentTimbreName());
 
   useEffect(() => {
+    const unsubscribe = audioEngine.setOnTimbreChange(() => {
+      setTimbreName(audioEngine.getCurrentTimbreName());
+    });
     return () => {
+      unsubscribe();
     };
   }, []);
 
@@ -124,5 +243,32 @@ export function useAudio() {
     return audioEngine.getContext().currentTime - startTimeRef.current;
   }, []);
 
-  return { playNote, stopNote, playNoteTimed, startPlaybackTimer, getCurrentTime };
+  const setPreset = useCallback((preset: PresetTimbre) => {
+    audioEngine.setPreset(preset);
+  }, []);
+
+  const setWaveform = useCallback((waveform: WaveformType) => {
+    audioEngine.setTimbreConfig({ waveform });
+  }, []);
+
+  const getTimbreConfig = useCallback((): TimbreConfig => {
+    return audioEngine.getTimbreConfig();
+  }, []);
+
+  const getCurrentPreset = useCallback((): PresetTimbre | null => {
+    return audioEngine.getCurrentPreset();
+  }, []);
+
+  return {
+    playNote,
+    stopNote,
+    playNoteTimed,
+    startPlaybackTimer,
+    getCurrentTime,
+    setPreset,
+    setWaveform,
+    getTimbreConfig,
+    getCurrentPreset,
+    timbreName,
+  };
 }
