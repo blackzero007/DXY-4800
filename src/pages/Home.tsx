@@ -1,19 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Keyboard, Sparkles, ArrowRight, Volume2, LogIn } from 'lucide-react';
+import { Keyboard, Sparkles, ArrowRight, Volume2 } from 'lucide-react';
 import Piano from '@/components/Piano';
 import RecordingControls from '@/components/RecordingControls';
 import TimbreSelector from '@/components/TimbreSelector';
+import Metronome from '@/components/Metronome';
 import { useAudio } from '@/hooks/useAudio';
 import { melodyApi } from '@/services/api';
 import { MelodyNote } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
+import { useRecordingStore } from '@/store/recordingStore';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [publishSuccess, setPublishSuccess] = useState(false);
   const { timbreName } = useAudio();
   const { isAuthenticated, user } = useAuthStore();
+  const { setRecordingCallbacks } = useRecordingStore();
+  const metronomeRef = useRef<{ start: () => void; stop: () => void } | null>(null);
+
+  useEffect(() => {
+    setRecordingCallbacks(
+      () => metronomeRef.current?.start?.(),
+      () => metronomeRef.current?.stop?.()
+    );
+  }, [setRecordingCallbacks]);
 
   const handlePublish = async (notes: MelodyNote[], duration: number) => {
     if (!isAuthenticated || !user) {
@@ -91,10 +102,14 @@ const Home: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex justify-center mb-12 overflow-x-auto pb-4">
+        <div className="flex justify-center mb-8 overflow-x-auto pb-4">
           <div className="px-4">
             <Piano />
           </div>
+        </div>
+
+        <div className="mb-6">
+          <Metronome autoStartRef={metronomeRef} />
         </div>
 
         <div className="mb-6">
