@@ -11,6 +11,7 @@ export interface Melody {
   title: string;
   author: string;
   authorId: string;
+  authorUsername: string;
   notes: MelodyNote[];
   duration: number;
   createdAt: number;
@@ -25,6 +26,11 @@ export interface Comment {
   authorId: string;
   content: string;
   createdAt: number;
+}
+
+export interface CommentWithUser extends Comment {
+  authorUsername: string;
+  authorAvatar: string;
 }
 
 export interface User {
@@ -42,6 +48,11 @@ export interface UserPublic {
   nickname: string;
   avatar: string;
   createdAt: number;
+}
+
+export interface UserProfile extends UserPublic {
+  melodyCount: number;
+  totalLikes: number;
 }
 
 export interface LoginRequest {

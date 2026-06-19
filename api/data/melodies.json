@@ -4,6 +4,7 @@
     "title": "升C小调练习曲",
     "author": "肖邦小迷弟",
     "authorId": "user-1",
+    "authorUsername": "chopin_fan",
     "notes": [
       {
         "note": "C4",
@@ -84,7 +85,7 @@
       }
     ],
     "duration": 7,
-    "createdAt": 1781605213656,
+    "createdAt": 1781618355110,
     "likes": 128,
     "likedBy": []
   },
@@ -93,6 +94,7 @@
     "title": "小星星",
     "author": "莫扎特转世",
     "authorId": "user-2",
+    "authorUsername": "mozart_reborn",
     "notes": [
       {
         "note": "C4",
@@ -194,7 +196,7 @@
       }
     ],
     "duration": 8,
-    "createdAt": 1781691613656,
+    "createdAt": 1781704755110,
     "likes": 256,
     "likedBy": []
   },
@@ -203,6 +205,7 @@
     "title": "欢乐颂",
     "author": "贝多芬铁粉",
     "authorId": "user-3",
+    "authorUsername": "beethoven_fan",
     "notes": [
       {
         "note": "E4",
@@ -311,7 +314,7 @@
       }
     ],
     "duration": 8,
-    "createdAt": 1781778013656,
+    "createdAt": 1781791155110,
     "likes": 512,
     "likedBy": []
   }

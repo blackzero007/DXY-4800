@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Heart, Play, Pause, Clock, Music2, User } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
@@ -158,10 +158,14 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
             <h3 className="font-display text-lg font-semibold text-white truncate group-hover:text-neon-pink transition-colors">
               {melody.title}
             </h3>
-            <div className="flex items-center gap-1 mt-1 text-white/50 text-sm">
+            <Link
+              to={`/user/${melody.authorUsername}`}
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1 mt-1 text-white/50 text-sm hover:text-neon-pink transition-colors"
+            >
               <User className="w-3.5 h-3.5" />
               <span>{melody.author}</span>
-            </div>
+            </Link>
           </div>
         </div>
 

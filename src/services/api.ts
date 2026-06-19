@@ -1,4 +1,4 @@
-import { Melody, MelodyNote, Comment, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, DurationRange } from '@shared/types';
+import { Melody, MelodyNote, Comment, CommentWithUser, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, UserProfile, DurationRange } from '@shared/types';
 
 const API_BASE = '/api';
 
@@ -38,6 +38,7 @@ export interface MelodySummary {
   title: string;
   author: string;
   authorId: string;
+  authorUsername: string;
   duration: number;
   createdAt: number;
   likes: number;
@@ -82,7 +83,18 @@ export const melodyApi = {
     request<Melody>(`/melodies/${id}`, { method: 'PUT', body: JSON.stringify(data) }, true),
   like: (id: string) =>
     request<{ likes: number; hasLiked: boolean }>(`/melodies/${id}/like`, { method: 'POST' }, true),
-  getComments: (id: string) => request<Comment[]>(`/melodies/${id}/comments`),
+  getComments: (id: string) => request<CommentWithUser[]>(`/melodies/${id}/comments`),
   addComment: (id: string, data: { content: string }) =>
-    request<Comment>(`/melodies/${id}/comments`, { method: 'POST', body: JSON.stringify(data) }, true),
+    request<CommentWithUser>(`/melodies/${id}/comments`, { method: 'POST', body: JSON.stringify(data) }, true),
+};
+
+export const userApi = {
+  getProfile: (username: string) =>
+    request<UserProfile>(`/users/${username}`),
+  listMelodies: (username: string, sort?: SortMode) => {
+    const query = new URLSearchParams();
+    if (sort) query.append('sort', sort);
+    const queryStr = query.toString();
+    return request<MelodySummary[]>(`/users/${username}/melodies${queryStr ? `?${queryStr}` : ''}`);
+  },
 };

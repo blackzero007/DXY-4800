@@ -4,7 +4,7 @@ import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi } from '@/services/api';
-import { Melody, Comment } from '@shared/types';
+import { Melody, CommentWithUser } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 import { useRecordingStore } from '@/store/recordingStore';
 
@@ -16,7 +16,7 @@ const MelodyDetail: React.FC = () => {
   const { setEditingMelody } = useRecordingStore();
 
   const [melody, setMelody] = useState<(Melody & { hasLiked: boolean }) | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
+  const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
@@ -194,10 +194,10 @@ const MelodyDetail: React.FC = () => {
                 {melody.title}
               </h1>
               <div className="flex items-center gap-4 text-white/50">
-                <div className="flex items-center gap-1">
+                <Link to={`/user/${melody.authorUsername}`} className="flex items-center gap-1 hover:text-neon-pink transition-colors">
                   <User className="w-4 h-4" />
                   <span>{melody.author}</span>
-                </div>
+                </Link>
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
                   <span>{formatTime(melody.duration)}</span>
@@ -331,15 +331,20 @@ const MelodyDetail: React.FC = () => {
               {comments.map((comment) => (
                 <div key={comment.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
                   <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-neon-pink to-neon-purple flex items-center justify-center text-white text-sm font-bold">
-                        {comment.author.charAt(0).toUpperCase()}
-                      </div>
+                    <Link
+                      to={`/user/${comment.authorUsername}`}
+                      className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                    >
+                      <img
+                        src={comment.authorAvatar}
+                        alt={comment.author}
+                        className="w-8 h-8 rounded-full border-2 border-neon-pink/50"
+                      />
                       <div>
                         <p className="text-white font-medium text-sm">{comment.author}</p>
                         <p className="text-white/30 text-xs">{formatDate(comment.createdAt)}</p>
                       </div>
-                    </div>
+                    </Link>
                   </div>
                   <p className="text-white/70 ml-10">{comment.content}</p>
                 </div>

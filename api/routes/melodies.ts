@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
-import { Melody, Comment, MelodyNote, SortMode, DurationRange } from '../../shared/types';
-import { readMelodies, writeMelodies, readComments, writeComments } from '../data/storage';
+import { Melody, Comment, CommentWithUser, MelodyNote, SortMode, DurationRange } from '../../shared/types';
+import { readMelodies, writeMelodies, readComments, writeComments, findUserById } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -48,17 +48,25 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
     melodies = melodies.sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  const result = melodies.map(m => ({
-    id: m.id,
-    title: m.title,
-    author: m.author,
-    authorId: m.authorId,
-    duration: m.duration,
-    createdAt: m.createdAt,
-    likes: m.likes,
-    noteCount: m.notes.length,
-    hasLiked: userId ? m.likedBy.includes(userId) : false,
-  }));
+  const result = melodies.map(m => {
+    let authorUsername = (m as any).authorUsername;
+    if (!authorUsername) {
+      const author = findUserById(m.authorId);
+      authorUsername = author?.username || m.author;
+    }
+    return {
+      id: m.id,
+      title: m.title,
+      author: m.author,
+      authorId: m.authorId,
+      authorUsername,
+      duration: m.duration,
+      createdAt: m.createdAt,
+      likes: m.likes,
+      noteCount: m.notes.length,
+      hasLiked: userId ? m.likedBy.includes(userId) : false,
+    };
+  });
 
   res.json({ success: true, data: result });
 });
@@ -73,8 +81,15 @@ router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Resp
     return res.status(404).json({ success: false, data: null, message: '作品不存在' });
   }
 
+  let authorUsername = (melody as any).authorUsername;
+  if (!authorUsername) {
+    const author = findUserById(melody.authorId);
+    authorUsername = author?.username || melody.author;
+  }
+
   const melodyWithLikeStatus = {
     ...melody,
+    authorUsername,
     hasLiked: userId ? melody.likedBy.includes(userId) : false,
   };
 
@@ -97,6 +112,7 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
     title: title.trim() || '未命名作品',
     author: req.user.nickname,
     authorId: req.user.id,
+    authorUsername: req.user.username,
     notes,
     duration: duration || Math.max(...notes.map(n => n.startTime + n.duration)),
     createdAt: Date.now(),
@@ -185,7 +201,16 @@ router.get('/melodies/:id/comments', (req: AuthRequest, res: Response) => {
     .filter(c => c.melodyId === id)
     .sort((a, b) => b.createdAt - a.createdAt);
 
-  res.json({ success: true, data: comments });
+  const commentsWithUser: CommentWithUser[] = comments.map((c) => {
+    const user = findUserById(c.authorId);
+    return {
+      ...c,
+      authorUsername: user?.username || c.author,
+      authorAvatar: user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(c.author)}`,
+    };
+  });
+
+  res.json({ success: true, data: commentsWithUser });
 });
 
 router.post('/melodies/:id/comments', authMiddleware, (req: AuthRequest, res: Response) => {
@@ -213,7 +238,13 @@ router.post('/melodies/:id/comments', authMiddleware, (req: AuthRequest, res: Re
   comments.push(newComment);
   writeComments(comments);
 
-  res.json({ success: true, data: newComment });
+  const commentWithUser: CommentWithUser = {
+    ...newComment,
+    authorUsername: req.user?.username || newComment.author,
+    authorAvatar: req.user?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(newComment.author)}`,
+  };
+
+  res.json({ success: true, data: commentWithUser });
 });
 
 export default router;

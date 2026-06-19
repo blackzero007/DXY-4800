@@ -7,6 +7,7 @@ import MelodyDetail from "@/pages/MelodyDetail";
 import MelodyEditor from "@/pages/MelodyEditor";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import UserProfile from "@/pages/UserProfile";
 import { useAuthStore } from "@/store/authStore";
 
 function AppRoutes() {
@@ -29,6 +30,7 @@ function AppRoutes() {
         <Route path="/editor/:id" element={<MelodyEditor />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/user/:name" element={<UserProfile />} />
       </Routes>
     </div>
   );

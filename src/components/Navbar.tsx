@@ -91,6 +91,16 @@ const Navbar: React.FC = () => {
               {showDropdown && (
                 <div className="absolute right-0 top-full mt-2 w-48 glass-card p-2 rounded-xl border border-white/10">
                   <button
+                    onClick={() => {
+                      setShowDropdown(false);
+                      navigate(`/user/${user.username}`);
+                    }}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors text-sm"
+                  >
+                    <User className="w-4 h-4" />
+                    个人主页
+                  </button>
+                  <button
                     onClick={handleLogout}
                     className="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors text-sm"
                   >
