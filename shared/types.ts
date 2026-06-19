@@ -82,10 +82,29 @@ export type SortMode = 'hot' | 'latest';
 
 export type DurationRange = 'all' | 'short' | 'medium' | 'long';
 
+export type LeaderboardType = 'daily' | 'weekly' | 'monthly';
+
 export interface MelodyFilterParams {
   search?: string;
   durationRange?: DurationRange;
   noteMin?: number;
   noteMax?: number;
   sort?: SortMode;
+}
+
+export interface LikeRecord {
+  id: string;
+  melodyId: string;
+  userId: string;
+  createdAt: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  melodyId: string;
+  title: string;
+  author: string;
+  authorId: string;
+  authorUsername: string;
+  likesIncrement: number;
 }

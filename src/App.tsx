@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Home from "@/pages/Home";
 import Gallery from "@/pages/Gallery";
+import Leaderboard from "@/pages/Leaderboard";
 import MelodyDetail from "@/pages/MelodyDetail";
 import MelodyEditor from "@/pages/MelodyEditor";
 import Login from "@/pages/Login";
@@ -26,6 +27,7 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/gallery/:id" element={<MelodyDetail />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/editor" element={<MelodyEditor />} />
         <Route path="/editor/:id" element={<MelodyEditor />} />
         <Route path="/login" element={<Login />} />

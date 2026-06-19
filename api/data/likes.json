@@ -1,0 +1,74 @@
+[
+  {
+    "id": "like-1",
+    "melodyId": "sample-1",
+    "userId": "user-2",
+    "createdAt": 1781885556975
+  },
+  {
+    "id": "like-2",
+    "melodyId": "sample-1",
+    "userId": "user-3",
+    "createdAt": 1781887356975
+  },
+  {
+    "id": "like-3",
+    "melodyId": "sample-1",
+    "userId": "user-1",
+    "createdAt": 1781719956975
+  },
+  {
+    "id": "like-4",
+    "melodyId": "sample-2",
+    "userId": "user-1",
+    "createdAt": 1781874756975
+  },
+  {
+    "id": "like-5",
+    "melodyId": "sample-2",
+    "userId": "user-3",
+    "createdAt": 1781881956975
+  },
+  {
+    "id": "like-6",
+    "melodyId": "sample-2",
+    "userId": "user-2",
+    "createdAt": 1781806356975
+  },
+  {
+    "id": "like-7",
+    "melodyId": "sample-3",
+    "userId": "user-1",
+    "createdAt": 1781863956975
+  },
+  {
+    "id": "like-8",
+    "melodyId": "sample-3",
+    "userId": "user-2",
+    "createdAt": 1781871156975
+  },
+  {
+    "id": "like-9",
+    "melodyId": "sample-3",
+    "userId": "user-3",
+    "createdAt": 1781878356975
+  },
+  {
+    "id": "like-10",
+    "melodyId": "sample-3",
+    "userId": "user-1",
+    "createdAt": 1781719956975
+  },
+  {
+    "id": "like-11",
+    "melodyId": "sample-2",
+    "userId": "user-1",
+    "createdAt": 1781460756975
+  },
+  {
+    "id": "like-12",
+    "melodyId": "sample-1",
+    "userId": "user-3",
+    "createdAt": 1781374356975
+  }
+]

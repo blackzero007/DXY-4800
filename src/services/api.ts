@@ -1,4 +1,4 @@
-import { Melody, MelodyNote, Comment, CommentWithUser, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, UserProfile, DurationRange } from '@shared/types';
+import { Melody, MelodyNote, CommentWithUser, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, UserProfile, DurationRange, LeaderboardType, LeaderboardEntry } from '@shared/types';
 
 const API_BASE = '/api';
 
@@ -97,4 +97,9 @@ export const userApi = {
     const queryStr = query.toString();
     return request<MelodySummary[]>(`/users/${username}/melodies${queryStr ? `?${queryStr}` : ''}`);
   },
+};
+
+export const leaderboardApi = {
+  getLeaderboard: (type: LeaderboardType = 'daily') =>
+    request<LeaderboardEntry[]>(`/leaderboard?type=${type}`),
 };

@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
-import { Melody, Comment, CommentWithUser, MelodyNote, SortMode, DurationRange } from '../../shared/types';
-import { readMelodies, writeMelodies, readComments, writeComments, findUserById } from '../data/storage';
+import { Melody, Comment, CommentWithUser, MelodyNote, SortMode, DurationRange, LikeRecord } from '../../shared/types';
+import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -49,7 +49,7 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
   }
 
   const result = melodies.map(m => {
-    let authorUsername = (m as any).authorUsername;
+    let authorUsername = m.authorUsername;
     if (!authorUsername) {
       const author = findUserById(m.authorId);
       authorUsername = author?.username || m.author;
@@ -81,7 +81,7 @@ router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Resp
     return res.status(404).json({ success: false, data: null, message: '作品不存在' });
   }
 
-  let authorUsername = (melody as any).authorUsername;
+  let authorUsername = melody.authorUsername;
   if (!authorUsername) {
     const author = findUserById(melody.authorId);
     authorUsername = author?.username || melody.author;
@@ -191,6 +191,14 @@ router.post('/melodies/:id/like', authMiddleware, (req: AuthRequest, res: Respon
   melody.likedBy.push(userId);
   melodies[melodyIndex] = melody;
   writeMelodies(melodies);
+
+  const likeRecord: LikeRecord = {
+    id: generateId(),
+    melodyId: id,
+    userId,
+    createdAt: Date.now(),
+  };
+  addLikeRecord(likeRecord);
 
   res.json({ success: true, data: { likes: melody.likes, hasLiked: true } });
 });

@@ -48,7 +48,7 @@ router.get('/users/:username/melodies', optionalAuthMiddleware, (req: AuthReques
   }
 
   const result = melodies.map((m) => {
-    let authorUsername = (m as any).authorUsername;
+    let authorUsername = m.authorUsername;
     if (!authorUsername) {
       authorUsername = user.username;
     }

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Melody, Comment, MelodyNote, User } from '../../shared/types';
+import { Melody, Comment, MelodyNote, User, LikeRecord } from '../../shared/types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +10,7 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 const MELODIES_FILE = path.join(DATA_DIR, 'melodies.json');
 const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const LIKES_FILE = path.join(DATA_DIR, 'likes.json');
 
 const SAMPLE_NOTES: MelodyNote[] = [
   { note: 'C4', frequency: 261.63, startTime: 0, duration: 0.4, key: 'a' },
@@ -134,6 +135,21 @@ const INITIAL_COMMENTS: Comment[] = [
   { id: 'c5', melodyId: 'sample-3', author: '钢琴初学者', authorId: 'user-2', content: '这个我也能弹！', createdAt: Date.now() - 1800000 },
 ];
 
+const INITIAL_LIKES: LikeRecord[] = [
+  { id: 'like-1', melodyId: 'sample-1', userId: 'user-2', createdAt: Date.now() - 3600000 * 2 },
+  { id: 'like-2', melodyId: 'sample-1', userId: 'user-3', createdAt: Date.now() - 3600000 * 1.5 },
+  { id: 'like-3', melodyId: 'sample-1', userId: 'user-1', createdAt: Date.now() - 86400000 * 2 },
+  { id: 'like-4', melodyId: 'sample-2', userId: 'user-1', createdAt: Date.now() - 3600000 * 5 },
+  { id: 'like-5', melodyId: 'sample-2', userId: 'user-3', createdAt: Date.now() - 3600000 * 3 },
+  { id: 'like-6', melodyId: 'sample-2', userId: 'user-2', createdAt: Date.now() - 86400000 },
+  { id: 'like-7', melodyId: 'sample-3', userId: 'user-1', createdAt: Date.now() - 3600000 * 8 },
+  { id: 'like-8', melodyId: 'sample-3', userId: 'user-2', createdAt: Date.now() - 3600000 * 6 },
+  { id: 'like-9', melodyId: 'sample-3', userId: 'user-3', createdAt: Date.now() - 3600000 * 4 },
+  { id: 'like-10', melodyId: 'sample-3', userId: 'user-1', createdAt: Date.now() - 86400000 * 2 },
+  { id: 'like-11', melodyId: 'sample-2', userId: 'user-1', createdAt: Date.now() - 86400000 * 5 },
+  { id: 'like-12', melodyId: 'sample-1', userId: 'user-3', createdAt: Date.now() - 86400000 * 6 },
+];
+
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -146,6 +162,9 @@ function ensureDataDir() {
   }
   if (!fs.existsSync(COMMENTS_FILE)) {
     fs.writeFileSync(COMMENTS_FILE, JSON.stringify(INITIAL_COMMENTS, null, 2));
+  }
+  if (!fs.existsSync(LIKES_FILE)) {
+    fs.writeFileSync(LIKES_FILE, JSON.stringify(INITIAL_LIKES, null, 2));
   }
 }
 
@@ -209,6 +228,28 @@ export function readComments(): Comment[] {
 export function writeComments(comments: Comment[]): void {
   ensureDataDir();
   fs.writeFileSync(COMMENTS_FILE, JSON.stringify(comments, null, 2));
+}
+
+export function readLikes(): LikeRecord[] {
+  ensureDataDir();
+  try {
+    const data = fs.readFileSync(LIKES_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return INITIAL_LIKES;
+  }
+}
+
+export function writeLikes(likes: LikeRecord[]): void {
+  ensureDataDir();
+  fs.writeFileSync(LIKES_FILE, JSON.stringify(likes, null, 2));
+}
+
+export function addLikeRecord(record: LikeRecord): LikeRecord {
+  const likes = readLikes();
+  likes.push(record);
+  writeLikes(likes);
+  return record;
 }
 
 ensureDataDir();

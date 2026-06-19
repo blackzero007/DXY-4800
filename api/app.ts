@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url'
 import authRoutes from './routes/auth.js'
 import melodiesRoutes from './routes/melodies.js'
 import usersRoutes from './routes/users.js'
+import leaderboardRoutes from './routes/leaderboard.js'
 
 // for esm mode
 const __filename = fileURLToPath(import.meta.url)
@@ -34,6 +35,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 app.use('/api/auth', authRoutes)
 app.use('/api', melodiesRoutes)
 app.use('/api', usersRoutes)
+app.use('/api', leaderboardRoutes)
 
 /**
  * health

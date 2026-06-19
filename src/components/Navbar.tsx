@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Music, Disc3, LogIn, LogOut, User } from 'lucide-react';
+import { Music, Disc3, LogIn, LogOut, User, Trophy } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 
 const Navbar: React.FC = () => {
@@ -69,6 +69,18 @@ const Navbar: React.FC = () => {
               style={{ color: location.pathname.startsWith('/gallery') ? '#00cec9' : undefined }}
             >
               音乐盒广场
+            </Link>
+            <Link
+              to="/leaderboard"
+              className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                location.pathname === '/leaderboard'
+                  ? 'bg-white/10 text-white neon-border'
+                  : 'text-white/60 hover:text-white hover:bg-white/5'
+              }`}
+              style={{ color: location.pathname === '/leaderboard' ? '#fdcb6e' : undefined }}
+            >
+              <Trophy className="w-4 h-4" />
+              排行榜
             </Link>
           </div>
 
