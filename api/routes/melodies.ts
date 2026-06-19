@@ -83,6 +83,45 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
   res.json({ success: true, data: { id: newMelody.id } });
 });
 
+router.put('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+  const { title, notes, duration }: { title?: string; notes?: MelodyNote[]; duration?: number } = req.body;
+
+  if (!req.user) {
+    return res.status(401).json({ success: false, data: null, message: '请先登录' });
+  }
+
+  const melodies = readMelodies();
+  const melodyIndex = melodies.findIndex(m => m.id === id);
+
+  if (melodyIndex === -1) {
+    return res.status(404).json({ success: false, data: null, message: '作品不存在' });
+  }
+
+  const melody = melodies[melodyIndex];
+
+  if (melody.authorId !== req.user.id) {
+    return res.status(403).json({ success: false, data: null, message: '无权限修改此作品' });
+  }
+
+  if (title !== undefined) {
+    melody.title = title.trim() || '未命名作品';
+  }
+  if (notes !== undefined && Array.isArray(notes)) {
+    melody.notes = notes;
+  }
+  if (duration !== undefined) {
+    melody.duration = duration;
+  } else if (notes !== undefined && notes.length > 0) {
+    melody.duration = Math.max(...notes.map(n => n.startTime + n.duration));
+  }
+
+  melodies[melodyIndex] = melody;
+  writeMelodies(melodies);
+
+  res.json({ success: true, data: melody });
+});
+
 router.post('/melodies/:id/like', authMiddleware, (req: AuthRequest, res: Response) => {
   const { id } = req.params;
 

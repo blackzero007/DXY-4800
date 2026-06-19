@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Circle, Square, Play, Pause, Trash2, Send, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Circle, Square, Play, Pause, Trash2, Send, Clock, Sliders } from 'lucide-react';
 import { useRecordingStore } from '@/store/recordingStore';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
@@ -10,7 +11,8 @@ interface RecordingControlsProps {
 }
 
 const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
-  const { isRecording, isPlaying, recordedNotes, recordingDuration, startRecording, stopRecording, setIsPlaying, clearRecording } = useRecordingStore();
+  const navigate = useNavigate();
+  const { isRecording, isPlaying, recordedNotes, recordingDuration, startRecording, stopRecording, setIsPlaying, clearRecording, setEditingMelody } = useRecordingStore();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showPublishModal, setShowPublishModal] = useState(false);
@@ -80,6 +82,16 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
   const handleStop = () => {
     stopRecording();
     setElapsedTime(0);
+  };
+
+  const handleEditClick = () => {
+    if (recordedNotes.length === 0) return;
+    const finalDuration = Math.max(
+      recordingDuration,
+      ...recordedNotes.map(n => n.startTime + n.duration)
+    );
+    setEditingMelody(null, '', recordedNotes, finalDuration);
+    navigate('/editor');
   };
 
   const handlePublishClick = () => {
@@ -152,6 +164,13 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
                 >
                   <Trash2 className="w-5 h-5" />
                   丢弃
+                </button>
+                <button
+                  onClick={handleEditClick}
+                  className="flex items-center gap-2 px-5 py-3 rounded-full bg-neon-purple/20 hover:bg-neon-purple/30 text-neon-purple font-semibold transition-all duration-300 border border-neon-purple/30 hover:border-neon-purple/50"
+                >
+                  <Sliders className="w-5 h-5" />
+                  编辑
                 </button>
                 <button
                   onClick={handlePublishClick}

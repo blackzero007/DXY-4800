@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi } from '@/services/api';
 import { Melody, Comment } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
+import { useRecordingStore } from '@/store/recordingStore';
 
 const MelodyDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
   const { isAuthenticated, user } = useAuthStore();
+  const { setEditingMelody } = useRecordingStore();
 
   const [melody, setMelody] = useState<(Melody & { hasLiked: boolean }) | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -101,6 +103,12 @@ const MelodyDetail: React.FC = () => {
       console.error(err);
       alert('点赞失败，请稍后重试');
     }
+  };
+
+  const handleEdit = () => {
+    if (!melody || !id) return;
+    setEditingMelody(id, melody.title, melody.notes, melody.duration);
+    navigate(`/editor/${id}`);
   };
 
   const handleSubmitComment = async (e: React.FormEvent) => {
@@ -226,6 +234,16 @@ const MelodyDetail: React.FC = () => {
                 <Heart className={`w-5 h-5 ${hasLiked ? 'fill-current' : ''}`} />
                 <span>{likes}</span>
               </button>
+
+              {user && melody && user.id === melody.authorId && (
+                <button
+                  onClick={handleEdit}
+                  className="flex items-center gap-2 px-5 py-3 rounded-full bg-neon-cyan/20 hover:bg-neon-cyan/30 text-neon-cyan font-semibold transition-all duration-300 border border-neon-cyan/30 hover:border-neon-cyan/50"
+                >
+                  <Sliders className="w-5 h-5" />
+                  编辑
+                </button>
+              )}
             </div>
           </div>
 
