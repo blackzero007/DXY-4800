@@ -1,0 +1,37 @@
+[
+  {
+    "id": "c1",
+    "melodyId": "sample-1",
+    "author": "音乐爱好者",
+    "content": "太好听了！求教程",
+    "createdAt": 1781685917622
+  },
+  {
+    "id": "c2",
+    "melodyId": "sample-1",
+    "author": "新手小白",
+    "content": "我也想弹成这样...",
+    "createdAt": 1781772317622
+  },
+  {
+    "id": "c3",
+    "melodyId": "sample-2",
+    "author": "童年回忆",
+    "content": "满满的童年回忆！",
+    "createdAt": 1781772317622
+  },
+  {
+    "id": "c4",
+    "melodyId": "sample-3",
+    "author": "古典控",
+    "content": "经典永不过时 🎵",
+    "createdAt": 1781855117622
+  },
+  {
+    "id": "c5",
+    "melodyId": "sample-3",
+    "author": "钢琴初学者",
+    "content": "这个我也能弹！",
+    "createdAt": 1781856917622
+  }
+]

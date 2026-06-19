@@ -1,0 +1,145 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { Melody, Comment, MelodyNote } from '../../shared/types';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DATA_DIR = path.join(__dirname, '..', 'data');
+
+const MELODIES_FILE = path.join(DATA_DIR, 'melodies.json');
+const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
+
+const SAMPLE_NOTES: MelodyNote[] = [
+  { note: 'C4', frequency: 261.63, startTime: 0, duration: 0.4, key: 'a' },
+  { note: 'D4', frequency: 293.66, startTime: 0.5, duration: 0.4, key: 's' },
+  { note: 'E4', frequency: 329.63, startTime: 1.0, duration: 0.4, key: 'd' },
+  { note: 'F4', frequency: 349.23, startTime: 1.5, duration: 0.4, key: 'f' },
+  { note: 'G4', frequency: 392.00, startTime: 2.0, duration: 0.6, key: 'g' },
+  { note: 'A4', frequency: 440.00, startTime: 2.8, duration: 0.4, key: 'h' },
+  { note: 'G4', frequency: 392.00, startTime: 3.4, duration: 0.4, key: 'g' },
+  { note: 'E4', frequency: 329.63, startTime: 4.0, duration: 0.6, key: 'd' },
+  { note: 'C4', frequency: 261.63, startTime: 4.8, duration: 0.4, key: 'a' },
+  { note: 'D4', frequency: 293.66, startTime: 5.4, duration: 0.4, key: 's' },
+  { note: 'C4', frequency: 261.63, startTime: 6.0, duration: 0.8, key: 'a' },
+];
+
+const TWINKLE_NOTES: MelodyNote[] = [
+  { note: 'C4', frequency: 261.63, startTime: 0, duration: 0.4, key: 'a' },
+  { note: 'C4', frequency: 261.63, startTime: 0.5, duration: 0.4, key: 'a' },
+  { note: 'G4', frequency: 392.00, startTime: 1.0, duration: 0.4, key: 'g' },
+  { note: 'G4', frequency: 392.00, startTime: 1.5, duration: 0.4, key: 'g' },
+  { note: 'A4', frequency: 440.00, startTime: 2.0, duration: 0.4, key: 'h' },
+  { note: 'A4', frequency: 440.00, startTime: 2.5, duration: 0.4, key: 'h' },
+  { note: 'G4', frequency: 392.00, startTime: 3.0, duration: 0.8, key: 'g' },
+  { note: 'F4', frequency: 349.23, startTime: 4.0, duration: 0.4, key: 'f' },
+  { note: 'F4', frequency: 349.23, startTime: 4.5, duration: 0.4, key: 'f' },
+  { note: 'E4', frequency: 329.63, startTime: 5.0, duration: 0.4, key: 'd' },
+  { note: 'E4', frequency: 329.63, startTime: 5.5, duration: 0.4, key: 'd' },
+  { note: 'D4', frequency: 293.66, startTime: 6.0, duration: 0.4, key: 's' },
+  { note: 'D4', frequency: 293.66, startTime: 6.5, duration: 0.4, key: 's' },
+  { note: 'C4', frequency: 261.63, startTime: 7.0, duration: 0.8, key: 'a' },
+];
+
+const ODE_NOTES: MelodyNote[] = [
+  { note: 'E4', frequency: 329.63, startTime: 0, duration: 0.4, key: 'd' },
+  { note: 'E4', frequency: 329.63, startTime: 0.5, duration: 0.4, key: 'd' },
+  { note: 'F4', frequency: 349.23, startTime: 1.0, duration: 0.4, key: 'f' },
+  { note: 'G4', frequency: 392.00, startTime: 1.5, duration: 0.4, key: 'g' },
+  { note: 'G4', frequency: 392.00, startTime: 2.0, duration: 0.4, key: 'g' },
+  { note: 'F4', frequency: 349.23, startTime: 2.5, duration: 0.4, key: 'f' },
+  { note: 'E4', frequency: 329.63, startTime: 3.0, duration: 0.4, key: 'd' },
+  { note: 'D4', frequency: 293.66, startTime: 3.5, duration: 0.4, key: 's' },
+  { note: 'C4', frequency: 261.63, startTime: 4.0, duration: 0.4, key: 'a' },
+  { note: 'C4', frequency: 261.63, startTime: 4.5, duration: 0.4, key: 'a' },
+  { note: 'D4', frequency: 293.66, startTime: 5.0, duration: 0.4, key: 's' },
+  { note: 'E4', frequency: 329.63, startTime: 5.5, duration: 0.4, key: 'd' },
+  { note: 'E4', frequency: 329.63, startTime: 6.0, duration: 0.6, key: 'd' },
+  { note: 'D4', frequency: 293.66, startTime: 6.8, duration: 0.2, key: 's' },
+  { note: 'D4', frequency: 293.66, startTime: 7.2, duration: 0.8, key: 's' },
+];
+
+const INITIAL_MELODIES: Melody[] = [
+  {
+    id: 'sample-1',
+    title: '升C小调练习曲',
+    author: '肖邦小迷弟',
+    notes: SAMPLE_NOTES,
+    duration: 7,
+    createdAt: Date.now() - 86400000 * 3,
+    likes: 128,
+    likedBy: [],
+  },
+  {
+    id: 'sample-2',
+    title: '小星星',
+    author: '莫扎特转世',
+    notes: TWINKLE_NOTES,
+    duration: 8,
+    createdAt: Date.now() - 86400000 * 2,
+    likes: 256,
+    likedBy: [],
+  },
+  {
+    id: 'sample-3',
+    title: '欢乐颂',
+    author: '贝多芬铁粉',
+    notes: ODE_NOTES,
+    duration: 8,
+    createdAt: Date.now() - 86400000,
+    likes: 512,
+    likedBy: [],
+  },
+];
+
+const INITIAL_COMMENTS: Comment[] = [
+  { id: 'c1', melodyId: 'sample-1', author: '音乐爱好者', content: '太好听了！求教程', createdAt: Date.now() - 86400000 * 2 },
+  { id: 'c2', melodyId: 'sample-1', author: '新手小白', content: '我也想弹成这样...', createdAt: Date.now() - 86400000 },
+  { id: 'c3', melodyId: 'sample-2', author: '童年回忆', content: '满满的童年回忆！', createdAt: Date.now() - 86400000 },
+  { id: 'c4', melodyId: 'sample-3', author: '古典控', content: '经典永不过时 🎵', createdAt: Date.now() - 3600000 },
+  { id: 'c5', melodyId: 'sample-3', author: '钢琴初学者', content: '这个我也能弹！', createdAt: Date.now() - 1800000 },
+];
+
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(MELODIES_FILE)) {
+    fs.writeFileSync(MELODIES_FILE, JSON.stringify(INITIAL_MELODIES, null, 2));
+  }
+  if (!fs.existsSync(COMMENTS_FILE)) {
+    fs.writeFileSync(COMMENTS_FILE, JSON.stringify(INITIAL_COMMENTS, null, 2));
+  }
+}
+
+export function readMelodies(): Melody[] {
+  ensureDataDir();
+  try {
+    const data = fs.readFileSync(MELODIES_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return INITIAL_MELODIES;
+  }
+}
+
+export function writeMelodies(melodies: Melody[]): void {
+  ensureDataDir();
+  fs.writeFileSync(MELODIES_FILE, JSON.stringify(melodies, null, 2));
+}
+
+export function readComments(): Comment[] {
+  ensureDataDir();
+  try {
+    const data = fs.readFileSync(COMMENTS_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return INITIAL_COMMENTS;
+  }
+}
+
+export function writeComments(comments: Comment[]): void {
+  ensureDataDir();
+  fs.writeFileSync(COMMENTS_FILE, JSON.stringify(comments, null, 2));
+}
+
+ensureDataDir();

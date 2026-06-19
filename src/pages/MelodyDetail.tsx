@@ -1,0 +1,300 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle } from 'lucide-react';
+import { useAudio } from '@/hooks/useAudio';
+import { PIANO_KEYS } from '@/utils/pianoKeys';
+import { melodyApi } from '@/services/api';
+import { Melody, Comment } from '@shared/types';
+
+const MelodyDetail: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { playNoteTimed, startPlaybackTimer } = useAudio();
+
+  const [melody, setMelody] = useState<Melody | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [likes, setLikes] = useState(0);
+  const [hasLiked, setHasLiked] = useState(false);
+  const [commentInput, setCommentInput] = useState('');
+  const [authorInput, setAuthorInput] = useState('');
+  const [loading, setLoading] = useState(true);
+  const timeoutRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    if (!id) return;
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [melodyRes, commentsRes] = await Promise.all([
+          melodyApi.get(id),
+          melodyApi.getComments(id),
+        ]);
+        if (melodyRes.success) {
+          setMelody(melodyRes.data);
+          setLikes(melodyRes.data.likes);
+        }
+        if (commentsRes.success) {
+          setComments(commentsRes.data);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [id]);
+
+  const handlePlay = () => {
+    if (!melody) return;
+    if (isPlaying) {
+      timeoutRef.current.forEach(clearTimeout);
+      timeoutRef.current = [];
+      setIsPlaying(false);
+      return;
+    }
+
+    setIsPlaying(true);
+    startPlaybackTimer();
+
+    melody.notes.forEach((noteData) => {
+      const pianoKey = PIANO_KEYS.find((k) => k.note === noteData.note);
+      if (pianoKey) {
+        const timeoutId = window.setTimeout(() => {
+          playNoteTimed(pianoKey, 0, noteData.duration);
+        }, noteData.startTime * 1000);
+        timeoutRef.current.push(timeoutId);
+      }
+    });
+
+    const totalDuration = Math.max(
+      melody.duration * 1000,
+      ...melody.notes.map((n) => (n.startTime + n.duration) * 1000)
+    );
+    const endTimeout = window.setTimeout(() => {
+      setIsPlaying(false);
+    }, totalDuration + 500);
+    timeoutRef.current.push(endTimeout);
+  };
+
+  const handleLike = async () => {
+    if (!id || hasLiked) return;
+    try {
+      const res = await melodyApi.like(id);
+      if (res.success) {
+        setLikes(res.data.likes);
+        setHasLiked(true);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !commentInput.trim()) return;
+    try {
+      const res = await melodyApi.addComment(id, {
+        author: authorInput.trim() || '匿名用户',
+        content: commentInput.trim(),
+      });
+      if (res.success) {
+        setComments([res.data, ...comments]);
+        setCommentInput('');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatDate = (timestamp: number) => {
+    const date = new Date(timestamp);
+    return date.toLocaleString('zh-CN', {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      timeoutRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="relative z-10 min-h-screen flex items-center justify-center">
+        <div className="text-white/40">加载中...</div>
+      </div>
+    );
+  }
+
+  if (!melody) {
+    return (
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-white/60 text-xl">作品不存在</p>
+        <Link to="/gallery" className="btn-primary">返回广场</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative z-10 min-h-screen pb-20">
+      <div className="max-w-3xl mx-auto px-6 pt-6">
+        <button
+          onClick={() => navigate('/gallery')}
+          className="flex items-center gap-2 text-white/50 hover:text-white transition-colors mb-8"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          <span>返回广场</span>
+        </button>
+
+        <div className="glass-card p-8 mb-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-8">
+            <div>
+              <h1 className="font-display text-3xl md:text-4xl font-bold text-white mb-2">
+                {melody.title}
+              </h1>
+              <div className="flex items-center gap-4 text-white/50">
+                <div className="flex items-center gap-1">
+                  <User className="w-4 h-4" />
+                  <span>{melody.author}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Clock className="w-4 h-4" />
+                  <span>{formatTime(melody.duration)}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Music2 className="w-4 h-4" />
+                  <span>{melody.notes.length} 音符</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handlePlay}
+                className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold transition-all duration-300 ${
+                  isPlaying
+                    ? 'bg-white text-neon-purple'
+                    : 'bg-gradient-to-r from-neon-pink to-neon-purple text-white hover:scale-105 hover:shadow-lg'
+                }`}
+              >
+                {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 ml-0.5 fill-current" />}
+                {isPlaying ? '停止播放' : '播放全曲'}
+              </button>
+
+              <button
+                onClick={handleLike}
+                disabled={hasLiked}
+                className={`flex items-center gap-2 px-5 py-3 rounded-full font-semibold transition-all duration-300 ${
+                  hasLiked
+                    ? 'bg-neon-pink/20 text-neon-pink border border-neon-pink/30 cursor-default'
+                    : 'bg-white/5 text-white/70 border border-white/10 hover:text-neon-pink hover:border-neon-pink/30 hover:bg-neon-pink/10'
+                }`}
+              >
+                <Heart className={`w-5 h-5 ${hasLiked ? 'fill-current' : ''}`} />
+                <span>{likes}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="h-24 bg-gradient-to-r from-neon-pink/10 via-neon-purple/10 to-neon-cyan/10 rounded-2xl border border-white/5 flex items-center justify-center gap-1 overflow-hidden px-6">
+            {melody.notes.length > 0 ? melody.notes.slice(0, 80).map((note, i) => {
+              const keyIndex = PIANO_KEYS.findIndex(k => k.note === note.note);
+              const height = 20 + (keyIndex / PIANO_KEYS.length) * 80;
+              return (
+                <div
+                  key={i}
+                  className="w-1.5 rounded-full transition-all duration-100"
+                  style={{
+                    height: `${height}%`,
+                    background: `linear-gradient(to top, #ff6b9d, #4834d4, #00cec9)`,
+                    animationDelay: `${note.startTime}s`,
+                    opacity: isPlaying ? 1 : 0.5,
+                  }}
+                />
+              );
+            }) : (
+              <span className="text-white/30">暂无音符数据</span>
+            )}
+          </div>
+
+          <p className="text-white/40 text-xs mt-4 text-center">
+            发布于 {formatDate(melody.createdAt)}
+          </p>
+        </div>
+
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <MessageCircle className="w-5 h-5 text-neon-cyan" />
+            <h2 className="font-display text-xl font-bold text-white">评论 ({comments.length})</h2>
+          </div>
+
+          <form onSubmit={handleSubmitComment} className="mb-8 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input
+                type="text"
+                value={authorInput}
+                onChange={(e) => setAuthorInput(e.target.value)}
+                placeholder="你的昵称"
+                className="sm:col-span-1 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors text-sm"
+              />
+              <input
+                type="text"
+                value={commentInput}
+                onChange={(e) => setCommentInput(e.target.value)}
+                placeholder="说点什么吧..."
+                className="sm:col-span-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-pink/50 transition-colors"
+              />
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={!commentInput.trim()}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-neon-cyan to-neon-blue text-white font-medium text-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              >
+                <Send className="w-4 h-4" />
+                发表评论
+              </button>
+            </div>
+          </form>
+
+          {comments.length === 0 ? (
+            <p className="text-center text-white/30 py-8">还没有评论，来抢沙发吧！</p>
+          ) : (
+            <div className="space-y-4">
+              {comments.map((comment) => (
+                <div key={comment.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-neon-pink to-neon-purple flex items-center justify-center text-white text-sm font-bold">
+                        {comment.author.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-white font-medium text-sm">{comment.author}</p>
+                        <p className="text-white/30 text-xs">{formatDate(comment.createdAt)}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-white/70 ml-10">{comment.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MelodyDetail;
