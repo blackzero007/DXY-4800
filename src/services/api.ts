@@ -1,4 +1,4 @@
-import { Melody, MelodyNote, Comment, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic } from '@shared/types';
+import { Melody, MelodyNote, Comment, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, DurationRange } from '@shared/types';
 
 const API_BASE = '/api';
 
@@ -56,8 +56,25 @@ export const authApi = {
     request<UserPublic>('/auth/me', {}, true),
 };
 
+export interface ListMelodiesParams {
+  sort?: SortMode;
+  search?: string;
+  durationRange?: DurationRange;
+  noteMin?: number;
+  noteMax?: number;
+}
+
 export const melodyApi = {
-  list: (sort: SortMode = 'hot') => request<MelodySummary[]>(`/melodies?sort=${sort}`),
+  list: (params: ListMelodiesParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.sort) query.append('sort', params.sort);
+    if (params.search) query.append('search', params.search);
+    if (params.durationRange) query.append('durationRange', params.durationRange);
+    if (params.noteMin !== undefined) query.append('noteMin', String(params.noteMin));
+    if (params.noteMax !== undefined) query.append('noteMax', String(params.noteMax));
+    const queryStr = query.toString();
+    return request<MelodySummary[]>(`/melodies${queryStr ? `?${queryStr}` : ''}`);
+  },
   get: (id: string) => request<Melody & { hasLiked: boolean }>(`/melodies/${id}`),
   create: (data: { title: string; notes: MelodyNote[]; duration: number }) =>
     request<{ id: string }>('/melodies', { method: 'POST', body: JSON.stringify(data) }, true),

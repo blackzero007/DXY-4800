@@ -68,3 +68,13 @@ export interface ApiResponse<T> {
 }
 
 export type SortMode = 'hot' | 'latest';
+
+export type DurationRange = 'all' | 'short' | 'medium' | 'long';
+
+export interface MelodyFilterParams {
+  search?: string;
+  durationRange?: DurationRange;
+  noteMin?: number;
+  noteMax?: number;
+  sort?: SortMode;
+}

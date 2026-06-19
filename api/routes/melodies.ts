@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { Melody, Comment, MelodyNote, SortMode } from '../../shared/types';
+import { Melody, Comment, MelodyNote, SortMode, DurationRange } from '../../shared/types';
 import { readMelodies, writeMelodies, readComments, writeComments } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
@@ -11,8 +11,36 @@ function generateId(): string {
 
 router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response) => {
   const sort = (req.query.sort as SortMode) || 'hot';
+  const search = (req.query.search as string) || '';
+  const durationRange = (req.query.durationRange as DurationRange) || 'all';
+  const noteMin = req.query.noteMin ? Number(req.query.noteMin) : undefined;
+  const noteMax = req.query.noteMax ? Number(req.query.noteMax) : undefined;
   let melodies = readMelodies();
   const userId = req.user?.id;
+
+  if (search.trim()) {
+    const keyword = search.trim().toLowerCase();
+    melodies = melodies.filter(
+      (m) =>
+        m.title.toLowerCase().includes(keyword) ||
+        m.author.toLowerCase().includes(keyword)
+    );
+  }
+
+  if (durationRange === 'short') {
+    melodies = melodies.filter((m) => m.duration < 30);
+  } else if (durationRange === 'medium') {
+    melodies = melodies.filter((m) => m.duration >= 30 && m.duration <= 120);
+  } else if (durationRange === 'long') {
+    melodies = melodies.filter((m) => m.duration > 120);
+  }
+
+  if (noteMin !== undefined && !Number.isNaN(noteMin)) {
+    melodies = melodies.filter((m) => m.notes.length >= noteMin);
+  }
+  if (noteMax !== undefined && !Number.isNaN(noteMax)) {
+    melodies = melodies.filter((m) => m.notes.length <= noteMax);
+  }
 
   if (sort === 'hot') {
     melodies = melodies.sort((a, b) => b.likes - a.likes);

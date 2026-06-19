@@ -1,21 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Clock, Sparkles } from 'lucide-react';
+import { Flame, Clock, Sparkles, Search, X, Music2, Timer } from 'lucide-react';
 import MelodyCard from '@/components/MelodyCard';
-import { melodyApi, MelodySummary } from '@/services/api';
-import { SortMode } from '@shared/types';
+import { melodyApi, MelodySummary, ListMelodiesParams } from '@/services/api';
+import { SortMode, DurationRange } from '@shared/types';
+
+const DURATION_OPTIONS: { value: DurationRange; label: string; desc: string }[] = [
+  { value: 'all', label: '全部', desc: '' },
+  { value: 'short', label: '短曲', desc: '<30s' },
+  { value: 'medium', label: '中曲', desc: '30-120s' },
+  { value: 'long', label: '长曲', desc: '>120s' },
+];
 
 const Gallery: React.FC = () => {
   const navigate = useNavigate();
   const [melodies, setMelodies] = useState<MelodySummary[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('hot');
   const [loading, setLoading] = useState(true);
+  const [searchText, setSearchText] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [durationRange, setDurationRange] = useState<DurationRange>('all');
+  const [noteMin, setNoteMin] = useState<string>('');
+  const [noteMax, setNoteMax] = useState<string>('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const fetchMelodies = async () => {
       setLoading(true);
       try {
-        const res = await melodyApi.list(sortMode);
+        const params: ListMelodiesParams = {
+          sort: sortMode,
+        };
+        if (searchText.trim()) params.search = searchText.trim();
+        if (durationRange !== 'all') params.durationRange = durationRange;
+        if (noteMin !== '' && !Number.isNaN(Number(noteMin))) {
+          params.noteMin = Number(noteMin);
+        }
+        if (noteMax !== '' && !Number.isNaN(Number(noteMax))) {
+          params.noteMax = Number(noteMax);
+        }
+        const res = await melodyApi.list(params);
         if (res.success) {
           setMelodies(res.data);
         }
@@ -26,7 +50,32 @@ const Gallery: React.FC = () => {
       }
     };
     fetchMelodies();
-  }, [sortMode]);
+  }, [sortMode, searchText, durationRange, noteMin, noteMax]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = setTimeout(() => {
+      setSearchText(value);
+    }, 300);
+  };
+
+  const clearSearch = () => {
+    setSearchInput('');
+    setSearchText('');
+  };
+
+  const resetFilters = () => {
+    clearSearch();
+    setDurationRange('all');
+    setNoteMin('');
+    setNoteMax('');
+  };
+
+  const hasActiveFilters =
+    searchText !== '' || durationRange !== 'all' || noteMin !== '' || noteMax !== '';
 
   return (
     <div className="relative z-10 min-h-screen pb-20">
@@ -42,6 +91,91 @@ const Gallery: React.FC = () => {
           <p className="text-white/50 max-w-lg mx-auto">
             聆听他人创作的旋律，获取灵感，互动交流
           </p>
+        </div>
+
+        <div className="mb-6">
+          <div className="relative max-w-2xl mx-auto">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="搜索作品名称或作者..."
+              className="w-full pl-12 pr-12 py-3.5 bg-white/5 border border-white/10 rounded-2xl text-white placeholder-white/30 focus:outline-none focus:border-neon-pink/50 focus:ring-2 focus:ring-neon-pink/20 transition-all"
+            />
+            {searchInput && (
+              <button
+                onClick={clearSearch}
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/10 text-white/40 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="glass-card p-5 rounded-2xl mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-white/60 text-sm">
+                <Timer className="w-4 h-4" />
+                <span>时长：</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {DURATION_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setDurationRange(opt.value)}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                      durationRange === opt.value
+                        ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                        : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                    }`}
+                  >
+                    {opt.label}
+                    {opt.desc && (
+                      <span className="ml-1 text-xs opacity-70">({opt.desc})</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-white/60 text-sm">
+                <Music2 className="w-4 h-4" />
+                <span>音符数：</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  value={noteMin}
+                  onChange={(e) => setNoteMin(e.target.value)}
+                  placeholder="最小"
+                  className="w-20 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 text-sm focus:outline-none focus:border-neon-purple/50 transition-all"
+                />
+                <span className="text-white/30">—</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={noteMax}
+                  onChange={(e) => setNoteMax(e.target.value)}
+                  placeholder="最大"
+                  className="w-20 px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/30 text-sm focus:outline-none focus:border-neon-purple/50 transition-all"
+                />
+              </div>
+              {hasActiveFilters && (
+                <button
+                  onClick={resetFilters}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-white/40 hover:text-neon-pink hover:bg-neon-pink/10 rounded-lg transition-all"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  重置
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center justify-center mb-8">
@@ -71,36 +205,44 @@ const Gallery: React.FC = () => {
           </div>
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="glass-card h-72 animate-pulse">
-                <div className="h-32 bg-white/5" />
-                <div className="p-5 space-y-3">
-                  <div className="h-5 bg-white/10 rounded w-3/4" />
-                  <div className="h-4 bg-white/5 rounded w-1/2" />
-                  <div className="h-px bg-white/5" />
-                  <div className="flex justify-between">
-                    <div className="h-4 bg-white/5 rounded w-20" />
-                    <div className="h-6 bg-white/5 rounded-full w-16" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : melodies.length === 0 ? (
+        {!loading && !hasActiveFilters && melodies.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-white/40 text-lg">还没有作品，快去创作第一首吧！</p>
           </div>
+        ) : !loading && hasActiveFilters && melodies.length === 0 ? (
+          <div className="text-center py-20">
+            <p className="text-white/40 text-lg">没有找到符合条件的作品，试试调整筛选条件吧</p>
+            <button
+              onClick={resetFilters}
+              className="mt-4 px-5 py-2 text-sm text-neon-pink hover:bg-neon-pink/10 rounded-full transition-all"
+            >
+              清除筛选条件
+            </button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {melodies.map((melody) => (
-              <MelodyCard
-                key={melody.id}
-                melody={melody}
-                onClick={() => navigate(`/gallery/${melody.id}`)}
-              />
-            ))}
+            {loading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="glass-card h-72 animate-pulse">
+                    <div className="h-32 bg-white/5" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 bg-white/10 rounded w-3/4" />
+                      <div className="h-4 bg-white/5 rounded w-1/2" />
+                      <div className="h-px bg-white/5" />
+                      <div className="flex justify-between">
+                        <div className="h-4 bg-white/5 rounded w-20" />
+                        <div className="h-6 bg-white/5 rounded-full w-16" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              : melodies.map((melody) => (
+                  <MelodyCard
+                    key={melody.id}
+                    melody={melody}
+                    onClick={() => navigate(`/gallery/${melody.id}`)}
+                  />
+                ))}
           </div>
         )}
       </div>
