@@ -5,7 +5,6 @@ import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { useRecordingStore } from '@/store/recordingStore';
 import { melodyApi } from '@/services/api';
-import { MelodyNote } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 
 const PIXELS_PER_SECOND = 100;
@@ -29,7 +28,6 @@ const MelodyEditor: React.FC = () => {
     transposeAll,
     editingMelodyId,
     editingTitle,
-    setEditingTitle,
     setEditingMelody,
   } = useRecordingStore();
 
@@ -56,6 +54,7 @@ const MelodyEditor: React.FC = () => {
     } else {
       setTitleInput(editingTitle || '未命名作品');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const loadMelody = async (melodyId: string) => {

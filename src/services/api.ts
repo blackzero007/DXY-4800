@@ -15,7 +15,7 @@ function getToken(): string | null {
   return null;
 }
 
-async function request<T>(url: string, options?: RequestInit, requireAuth: boolean = false): Promise<ApiResponse<T>> {
+async function request<T>(url: string, options?: RequestInit, _requireAuth: boolean = false): Promise<ApiResponse<T>> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

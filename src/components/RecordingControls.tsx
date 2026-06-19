@@ -99,7 +99,7 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
     setShowPublishModal(true);
   };
 
-  const handleConfirmPublish = (title: string, author: string) => {
+  const handleConfirmPublish = (_title: string, _author: string) => {
     const finalDuration = Math.max(
       recordingDuration,
       ...recordedNotes.map((n) => n.startTime + n.duration)
