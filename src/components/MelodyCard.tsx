@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Heart, Play, Pause, Clock, Music2, User } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { MelodySummary } from '@/services/api';
+import { useAuthStore } from '@/store/authStore';
+import { melodyApi } from '@/services/api';
 
 interface MelodyCardProps {
   melody: MelodySummary;
@@ -18,9 +21,12 @@ const GRADIENT_COLORS = [
 ];
 
 const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuthStore();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
   const [isPlaying, setIsPlaying] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(melody.hasLiked);
+  const [likes, setLikes] = useState(melody.likes);
   const timeoutRef = useRef<number[]>([]);
   const gradientIndex = Math.abs(melody.id.charCodeAt(0)) % GRADIENT_COLORS.length;
 
@@ -81,9 +87,25 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
     }
   };
 
-  const handleLike = (e: React.MouseEvent) => {
+  const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    setLiked(!liked);
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('点赞需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
+    if (liked) return;
+    try {
+      const res = await melodyApi.like(melody.id);
+      if (res.success) {
+        setLiked(true);
+        setLikes(res.data.likes);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
@@ -153,14 +175,15 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
           </div>
           <button
             onClick={handleLike}
+            disabled={liked}
             className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-all duration-300 ${
               liked
-                ? 'bg-neon-pink/20 text-neon-pink'
+                ? 'bg-neon-pink/20 text-neon-pink cursor-default'
                 : 'text-white/40 hover:text-neon-pink hover:bg-neon-pink/10'
             }`}
           >
             <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
-            <span className="text-sm font-medium">{melody.likes + (liked ? 1 : 0)}</span>
+            <span className="text-sm font-medium">{likes}</span>
           </button>
         </div>
       </div>

@@ -1,28 +1,35 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Keyboard, Sparkles, ArrowRight, Volume2 } from 'lucide-react';
+import { Keyboard, Sparkles, ArrowRight, Volume2, LogIn } from 'lucide-react';
 import Piano from '@/components/Piano';
 import RecordingControls from '@/components/RecordingControls';
 import TimbreSelector from '@/components/TimbreSelector';
 import { useAudio } from '@/hooks/useAudio';
 import { melodyApi } from '@/services/api';
 import { MelodyNote } from '@shared/types';
+import { useAuthStore } from '@/store/authStore';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const [publishSuccess, setPublishSuccess] = useState(false);
   const { timbreName } = useAudio();
+  const { isAuthenticated, user } = useAuthStore();
 
   const handlePublish = async (notes: MelodyNote[], duration: number) => {
+    if (!isAuthenticated || !user) {
+      const shouldLogin = window.confirm('发布作品需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
+
     try {
       const titleInput = prompt('作品名称：', '未命名作品');
       if (titleInput === null) return;
-      const authorInput = prompt('你的名字：', '匿名艺术家');
-      if (authorInput === null) return;
 
       const res = await melodyApi.create({
         title: titleInput.trim() || '未命名作品',
-        author: authorInput.trim() || '匿名艺术家',
         notes,
         duration,
       });
@@ -33,6 +40,8 @@ const Home: React.FC = () => {
           setPublishSuccess(false);
           navigate('/gallery');
         }, 2000);
+      } else {
+        alert(res.message || '发布失败，请重试');
       }
     } catch (err) {
       console.error(err);

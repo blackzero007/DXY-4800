@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Melody, Comment, MelodyNote } from '../../shared/types';
+import { Melody, Comment, MelodyNote, User } from '../../shared/types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9,6 +9,7 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 
 const MELODIES_FILE = path.join(DATA_DIR, 'melodies.json');
 const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
 const SAMPLE_NOTES: MelodyNote[] = [
   { note: 'C4', frequency: 261.63, startTime: 0, duration: 0.4, key: 'a' },
@@ -59,11 +60,39 @@ const ODE_NOTES: MelodyNote[] = [
   { note: 'D4', frequency: 293.66, startTime: 7.2, duration: 0.8, key: 's' },
 ];
 
+const INITIAL_USERS: User[] = [
+  {
+    id: 'user-1',
+    username: 'chopin_fan',
+    password: '$2a$10$7EqJtq98hPqEX7fNZaFWoO1Z7X7X7X7X7X7X7X7X7X7X7X7X7X7X',
+    nickname: '肖邦小迷弟',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=chopin',
+    createdAt: Date.now() - 86400000 * 10,
+  },
+  {
+    id: 'user-2',
+    username: 'mozart_reborn',
+    password: '$2a$10$7EqJtq98hPqEX7fNZaFWoO1Z7X7X7X7X7X7X7X7X7X7X7X7X7X7X',
+    nickname: '莫扎特转世',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=mozart',
+    createdAt: Date.now() - 86400000 * 8,
+  },
+  {
+    id: 'user-3',
+    username: 'beethoven_fan',
+    password: '$2a$10$7EqJtq98hPqEX7fNZaFWoO1Z7X7X7X7X7X7X7X7X7X7X7X7X7X7X',
+    nickname: '贝多芬铁粉',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=beethoven',
+    createdAt: Date.now() - 86400000 * 5,
+  },
+];
+
 const INITIAL_MELODIES: Melody[] = [
   {
     id: 'sample-1',
     title: '升C小调练习曲',
     author: '肖邦小迷弟',
+    authorId: 'user-1',
     notes: SAMPLE_NOTES,
     duration: 7,
     createdAt: Date.now() - 86400000 * 3,
@@ -74,6 +103,7 @@ const INITIAL_MELODIES: Melody[] = [
     id: 'sample-2',
     title: '小星星',
     author: '莫扎特转世',
+    authorId: 'user-2',
     notes: TWINKLE_NOTES,
     duration: 8,
     createdAt: Date.now() - 86400000 * 2,
@@ -84,6 +114,7 @@ const INITIAL_MELODIES: Melody[] = [
     id: 'sample-3',
     title: '欢乐颂',
     author: '贝多芬铁粉',
+    authorId: 'user-3',
     notes: ODE_NOTES,
     duration: 8,
     createdAt: Date.now() - 86400000,
@@ -93,16 +124,19 @@ const INITIAL_MELODIES: Melody[] = [
 ];
 
 const INITIAL_COMMENTS: Comment[] = [
-  { id: 'c1', melodyId: 'sample-1', author: '音乐爱好者', content: '太好听了！求教程', createdAt: Date.now() - 86400000 * 2 },
-  { id: 'c2', melodyId: 'sample-1', author: '新手小白', content: '我也想弹成这样...', createdAt: Date.now() - 86400000 },
-  { id: 'c3', melodyId: 'sample-2', author: '童年回忆', content: '满满的童年回忆！', createdAt: Date.now() - 86400000 },
-  { id: 'c4', melodyId: 'sample-3', author: '古典控', content: '经典永不过时 🎵', createdAt: Date.now() - 3600000 },
-  { id: 'c5', melodyId: 'sample-3', author: '钢琴初学者', content: '这个我也能弹！', createdAt: Date.now() - 1800000 },
+  { id: 'c1', melodyId: 'sample-1', author: '音乐爱好者', authorId: 'user-3', content: '太好听了！求教程', createdAt: Date.now() - 86400000 * 2 },
+  { id: 'c2', melodyId: 'sample-1', author: '新手小白', authorId: 'user-1', content: '我也想弹成这样...', createdAt: Date.now() - 86400000 },
+  { id: 'c3', melodyId: 'sample-2', author: '童年回忆', authorId: 'user-2', content: '满满的童年回忆！', createdAt: Date.now() - 86400000 },
+  { id: 'c4', melodyId: 'sample-3', author: '古典控', authorId: 'user-1', content: '经典永不过时 🎵', createdAt: Date.now() - 3600000 },
+  { id: 'c5', melodyId: 'sample-3', author: '钢琴初学者', authorId: 'user-2', content: '这个我也能弹！', createdAt: Date.now() - 1800000 },
 ];
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(USERS_FILE)) {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(INITIAL_USERS, null, 2));
   }
   if (!fs.existsSync(MELODIES_FILE)) {
     fs.writeFileSync(MELODIES_FILE, JSON.stringify(INITIAL_MELODIES, null, 2));
@@ -110,6 +144,38 @@ function ensureDataDir() {
   if (!fs.existsSync(COMMENTS_FILE)) {
     fs.writeFileSync(COMMENTS_FILE, JSON.stringify(INITIAL_COMMENTS, null, 2));
   }
+}
+
+export function readUsers(): User[] {
+  ensureDataDir();
+  try {
+    const data = fs.readFileSync(USERS_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return INITIAL_USERS;
+  }
+}
+
+export function writeUsers(users: User[]): void {
+  ensureDataDir();
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+}
+
+export function findUserByUsername(username: string): User | undefined {
+  const users = readUsers();
+  return users.find(u => u.username.toLowerCase() === username.toLowerCase());
+}
+
+export function findUserById(id: string): User | undefined {
+  const users = readUsers();
+  return users.find(u => u.id === id);
+}
+
+export function addUser(user: User): User {
+  const users = readUsers();
+  users.push(user);
+  writeUsers(users);
+  return user;
 }
 
 export function readMelodies(): Melody[] {

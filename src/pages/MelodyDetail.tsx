@@ -1,23 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi } from '@/services/api';
 import { Melody, Comment } from '@shared/types';
+import { useAuthStore } from '@/store/authStore';
 
 const MelodyDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
+  const { isAuthenticated, user } = useAuthStore();
 
-  const [melody, setMelody] = useState<Melody | null>(null);
+  const [melody, setMelody] = useState<(Melody & { hasLiked: boolean }) | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
   const [commentInput, setCommentInput] = useState('');
-  const [authorInput, setAuthorInput] = useState('');
   const [loading, setLoading] = useState(true);
   const timeoutRef = useRef<number[]>([]);
 
@@ -33,6 +34,7 @@ const MelodyDetail: React.FC = () => {
         if (melodyRes.success) {
           setMelody(melodyRes.data);
           setLikes(melodyRes.data.likes);
+          setHasLiked(melodyRes.data.hasLiked);
         }
         if (commentsRes.success) {
           setComments(commentsRes.data);
@@ -80,31 +82,50 @@ const MelodyDetail: React.FC = () => {
 
   const handleLike = async () => {
     if (!id || hasLiked) return;
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('点赞需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
     try {
       const res = await melodyApi.like(id);
       if (res.success) {
         setLikes(res.data.likes);
         setHasLiked(true);
+      } else {
+        alert(res.message || '点赞失败');
       }
     } catch (err) {
       console.error(err);
+      alert('点赞失败，请稍后重试');
     }
   };
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || !commentInput.trim()) return;
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('发表评论需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
     try {
       const res = await melodyApi.addComment(id, {
-        author: authorInput.trim() || '匿名用户',
         content: commentInput.trim(),
       });
       if (res.success) {
         setComments([res.data, ...comments]);
         setCommentInput('');
+      } else {
+        alert(res.message || '评论失败');
       }
     } catch (err) {
       console.error(err);
+      alert('评论失败，请稍后重试');
     }
   };
 
@@ -240,34 +261,50 @@ const MelodyDetail: React.FC = () => {
             <h2 className="font-display text-xl font-bold text-white">评论 ({comments.length})</h2>
           </div>
 
-          <form onSubmit={handleSubmitComment} className="mb-8 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input
-                type="text"
-                value={authorInput}
-                onChange={(e) => setAuthorInput(e.target.value)}
-                placeholder="你的昵称"
-                className="sm:col-span-1 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors text-sm"
-              />
-              <input
-                type="text"
-                value={commentInput}
-                onChange={(e) => setCommentInput(e.target.value)}
-                placeholder="说点什么吧..."
-                className="sm:col-span-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-pink/50 transition-colors"
-              />
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={!commentInput.trim()}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-neon-cyan to-neon-blue text-white font-medium text-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+          {isAuthenticated && user ? (
+            <form onSubmit={handleSubmitComment} className="mb-8 space-y-3">
+              <div className="flex items-start gap-3">
+                <img
+                  src={user.avatar}
+                  alt={user.nickname}
+                  className="w-10 h-10 rounded-full border-2 border-neon-cyan/50 flex-shrink-0"
+                />
+                <div className="flex-1 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-white/80 text-sm font-medium">{user.nickname}</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={commentInput}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    placeholder="说点什么吧..."
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-pink/50 transition-colors"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={!commentInput.trim()}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-neon-cyan to-neon-blue text-white font-medium text-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    >
+                      <Send className="w-4 h-4" />
+                      发表评论
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          ) : (
+            <div className="mb-8 p-4 rounded-xl bg-white/5 border border-white/10 text-center">
+              <p className="text-white/50 mb-3">登录后可以发表评论，和大家一起交流</p>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-neon-cyan to-neon-blue text-white font-medium text-sm hover:scale-105 transition-transform"
               >
-                <Send className="w-4 h-4" />
-                发表评论
-              </button>
+                <LogIn className="w-4 h-4" />
+                登录后评论
+              </Link>
             </div>
-          </form>
+          )}
 
           {comments.length === 0 ? (
             <p className="text-center text-white/30 py-8">还没有评论，来抢沙发吧！</p>

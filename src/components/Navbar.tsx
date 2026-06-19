@@ -1,9 +1,36 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Music, Disc3 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Music, Disc3, LogIn, LogOut, User } from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
 
 const Navbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuthStore();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    setShowDropdown(false);
+    navigate('/');
+  };
+
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+
+  if (isAuthPage) {
+    return null;
+  }
 
   return (
     <nav className="relative z-10 w-full py-4 px-6">
@@ -19,29 +46,69 @@ const Navbar: React.FC = () => {
           </div>
         </Link>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
-              location.pathname === '/'
-                ? 'bg-white/10 text-white neon-border'
-                : 'text-white/60 hover:text-white hover:bg-white/5'
-            }`}
-            style={{ color: location.pathname === '/' ? '#ff6b9d' : undefined }}
-          >
-            钢琴弹奏
-          </Link>
-          <Link
-            to="/gallery"
-            className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
-              location.pathname.startsWith('/gallery')
-                ? 'bg-white/10 text-white neon-border'
-                : 'text-white/60 hover:text-white hover:bg-white/5'
-            }`}
-            style={{ color: location.pathname.startsWith('/gallery') ? '#00cec9' : undefined }}
-          >
-            音乐盒广场
-          </Link>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                location.pathname === '/'
+                  ? 'bg-white/10 text-white neon-border'
+                  : 'text-white/60 hover:text-white hover:bg-white/5'
+              }`}
+              style={{ color: location.pathname === '/' ? '#ff6b9d' : undefined }}
+            >
+              钢琴弹奏
+            </Link>
+            <Link
+              to="/gallery"
+              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                location.pathname.startsWith('/gallery')
+                  ? 'bg-white/10 text-white neon-border'
+                  : 'text-white/60 hover:text-white hover:bg-white/5'
+              }`}
+              style={{ color: location.pathname.startsWith('/gallery') ? '#00cec9' : undefined }}
+            >
+              音乐盒广场
+            </Link>
+          </div>
+
+          {isAuthenticated && user ? (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setShowDropdown(!showDropdown)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors group"
+              >
+                <img
+                  src={user.avatar}
+                  alt={user.nickname}
+                  className="w-8 h-8 rounded-full border-2 border-neon-pink/50"
+                />
+                <span className="text-white/80 text-sm font-medium max-w-[100px] truncate">
+                  {user.nickname}
+                </span>
+              </button>
+
+              {showDropdown && (
+                <div className="absolute right-0 top-full mt-2 w-48 glass-card p-2 rounded-xl border border-white/10">
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors text-sm"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    退出登录
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-neon-pink to-neon-purple text-white text-sm font-medium hover:scale-105 transition-transform"
+            >
+              <LogIn className="w-4 h-4" />
+              登录
+            </Link>
+          )}
         </div>
       </div>
     </nav>

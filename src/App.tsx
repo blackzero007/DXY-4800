@@ -1,20 +1,40 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Home from "@/pages/Home";
 import Gallery from "@/pages/Gallery";
 import MelodyDetail from "@/pages/MelodyDetail";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import { useAuthStore } from "@/store/authStore";
+
+function AppRoutes() {
+  const { getCurrentUser, isAuthenticated, token } = useAuthStore();
+
+  useEffect(() => {
+    if (token && !isAuthenticated) {
+      getCurrentUser();
+    }
+  }, []);
+
+  return (
+    <div className="relative min-h-screen">
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/gallery" element={<Gallery />} />
+        <Route path="/gallery/:id" element={<MelodyDetail />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <Router>
-      <div className="relative min-h-screen">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/gallery" element={<Gallery />} />
-          <Route path="/gallery/:id" element={<MelodyDetail />} />
-        </Routes>
-      </div>
+      <AppRoutes />
     </Router>
   );
 }

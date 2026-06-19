@@ -10,6 +10,7 @@ export interface Melody {
   id: string;
   title: string;
   author: string;
+  authorId: string;
   notes: MelodyNote[];
   duration: number;
   createdAt: number;
@@ -21,8 +22,43 @@ export interface Comment {
   id: string;
   melodyId: string;
   author: string;
+  authorId: string;
   content: string;
   createdAt: number;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  password: string;
+  nickname: string;
+  avatar: string;
+  createdAt: number;
+}
+
+export interface UserPublic {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar: string;
+  createdAt: number;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  username: string;
+  password: string;
+  confirmPassword: string;
+  nickname: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserPublic;
 }
 
 export interface ApiResponse<T> {
