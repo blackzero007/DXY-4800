@@ -9,6 +9,7 @@ import MelodyEditor from "@/pages/MelodyEditor";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import UserProfile from "@/pages/UserProfile";
+import Duet from "@/pages/Duet";
 import { useAuthStore } from "@/store/authStore";
 
 function AppRoutes() {
@@ -25,6 +26,7 @@ function AppRoutes() {
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/duet" element={<Duet />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/gallery/:id" element={<MelodyDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />

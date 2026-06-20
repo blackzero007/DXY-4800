@@ -68,7 +68,7 @@ export const PRESET_CONFIGS: Record<PresetTimbre, TimbreConfig> = {
 
 class AudioEngine {
   private audioContext: AudioContext | null = null;
-  private activeOscillators: Map<string, { oscillator: OscillatorNode; gainNode: GainNode }> = new Map();
+  private activeOscillators: Map<string, { oscillator: OscillatorNode; gainNode: GainNode; pannerNode?: StereoPannerNode }> = new Map();
   private masterGain: GainNode | null = null;
   private timbreConfig: TimbreConfig = PRESET_CONFIGS.piano;
   private currentPreset: PresetTimbre | null = 'piano';
@@ -125,12 +125,7 @@ class AudioEngine {
     return `自定义 · ${WAVEFORM_LABELS[this.timbreConfig.waveform]}`;
   }
 
-  playNote(pianoKey: PianoKey): void {
-    const ctx = this.getContext();
-    if (this.activeOscillators.has(pianoKey.note)) {
-      this.stopNote(pianoKey);
-    }
-
+  private createSignalChain(ctx: AudioContext, pianoKey: PianoKey, channel?: 'left' | 'right'): { oscillator: OscillatorNode; gainNode: GainNode; pannerNode?: StereoPannerNode } {
     const { waveform, filterType, filterFreq, filterQ, attackTime, decayTime, sustainLevel, peakGain } = this.timbreConfig;
 
     const oscillator = ctx.createOscillator();
@@ -151,14 +146,35 @@ class AudioEngine {
 
     oscillator.connect(filter);
     filter.connect(gainNode);
-    gainNode.connect(this.masterGain!);
 
-    oscillator.start(now);
-    this.activeOscillators.set(pianoKey.note, { oscillator, gainNode });
+    let pannerNode: StereoPannerNode | undefined;
+    if (channel) {
+      pannerNode = ctx.createStereoPanner();
+      pannerNode.pan.value = channel === 'left' ? -1 : 1;
+      gainNode.connect(pannerNode);
+      pannerNode.connect(this.masterGain!);
+    } else {
+      gainNode.connect(this.masterGain!);
+    }
+
+    return { oscillator, gainNode, pannerNode };
   }
 
-  stopNote(pianoKey: PianoKey): number {
-    const active = this.activeOscillators.get(pianoKey.note);
+  playNote(pianoKey: PianoKey, channel?: 'left' | 'right'): void {
+    const ctx = this.getContext();
+    if (this.activeOscillators.has(pianoKey.note + (channel || ''))) {
+      this.stopNote(pianoKey, channel);
+    }
+
+    const { oscillator, gainNode, pannerNode } = this.createSignalChain(ctx, pianoKey, channel);
+    const now = ctx.currentTime;
+
+    oscillator.start(now);
+    this.activeOscillators.set(pianoKey.note + (channel || ''), { oscillator, gainNode, pannerNode });
+  }
+
+  stopNote(pianoKey: PianoKey, channel?: 'left' | 'right'): number {
+    const active = this.activeOscillators.get(pianoKey.note + (channel || ''));
     if (!active) return 0;
 
     const ctx = this.getContext();
@@ -168,11 +184,11 @@ class AudioEngine {
     active.gainNode.gain.setValueAtTime(active.gainNode.gain.value, now);
     active.gainNode.gain.exponentialRampToValueAtTime(0.001, now + releaseTime);
     active.oscillator.stop(now + releaseTime + 0.05);
-    this.activeOscillators.delete(pianoKey.note);
+    this.activeOscillators.delete(pianoKey.note + (channel || ''));
     return ctx.currentTime;
   }
 
-  playNoteTimed(pianoKey: PianoKey, startTime: number, duration: number): void {
+  playNoteTimed(pianoKey: PianoKey, startTime: number, duration: number, channel?: 'left' | 'right'): void {
     const ctx = this.getContext();
     const { waveform, filterType, filterFreq, filterQ, attackTime, decayTime, sustainLevel, releaseTime, peakGain } = this.timbreConfig;
 
@@ -198,7 +214,15 @@ class AudioEngine {
 
     oscillator.connect(filter);
     filter.connect(gainNode);
-    gainNode.connect(this.masterGain!);
+
+    if (channel) {
+      const pannerNode = ctx.createStereoPanner();
+      pannerNode.pan.value = channel === 'left' ? -1 : 1;
+      gainNode.connect(pannerNode);
+      pannerNode.connect(this.masterGain!);
+    } else {
+      gainNode.connect(this.masterGain!);
+    }
 
     oscillator.start(start);
     oscillator.stop(sustainEnd + releaseTime + 0.05);
@@ -220,12 +244,12 @@ export function useAudio() {
     };
   }, []);
 
-  const playNote = useCallback((pianoKey: PianoKey) => {
-    audioEngine.playNote(pianoKey);
+  const playNote = useCallback((pianoKey: PianoKey, channel?: 'left' | 'right') => {
+    audioEngine.playNote(pianoKey, channel);
   }, []);
 
-  const stopNote = useCallback((pianoKey: PianoKey): number => {
-    const stopTime = audioEngine.stopNote(pianoKey);
+  const stopNote = useCallback((pianoKey: PianoKey, channel?: 'left' | 'right'): number => {
+    const stopTime = audioEngine.stopNote(pianoKey, channel);
     if (startTimeRef.current === 0) return 0;
     return stopTime - startTimeRef.current;
   }, []);
@@ -234,8 +258,8 @@ export function useAudio() {
     startTimeRef.current = audioEngine.getContext().currentTime;
   }, []);
 
-  const playNoteTimed = useCallback((pianoKey: PianoKey, startTime: number, duration: number) => {
-    audioEngine.playNoteTimed(pianoKey, startTime, duration);
+  const playNoteTimed = useCallback((pianoKey: PianoKey, startTime: number, duration: number, channel?: 'left' | 'right') => {
+    audioEngine.playNoteTimed(pianoKey, startTime, duration, channel);
   }, []);
 
   const getCurrentTime = useCallback((): number => {

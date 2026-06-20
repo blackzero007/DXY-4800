@@ -4,6 +4,13 @@ export interface MelodyNote {
   startTime: number;
   duration: number;
   key: string;
+  channel?: 'left' | 'right';
+}
+
+export interface DuetMelody {
+  leftNotes: MelodyNote[];
+  rightNotes: MelodyNote[];
+  duration: number;
 }
 
 export interface Melody {

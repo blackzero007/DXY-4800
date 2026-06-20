@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Music, Disc3, LogIn, LogOut, User, Trophy } from 'lucide-react';
+import { Music, Disc3, LogIn, LogOut, User, Trophy, Users } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 
 const Navbar: React.FC = () => {
@@ -47,7 +47,7 @@ const Navbar: React.FC = () => {
         </Link>
 
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Link
               to="/"
               className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
@@ -58,6 +58,18 @@ const Navbar: React.FC = () => {
               style={{ color: location.pathname === '/' ? '#ff6b9d' : undefined }}
             >
               钢琴弹奏
+            </Link>
+            <Link
+              to="/duet"
+              className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                location.pathname === '/duet'
+                  ? 'bg-white/10 text-white neon-border'
+                  : 'text-white/60 hover:text-white hover:bg-white/5'
+              }`}
+              style={{ color: location.pathname === '/duet' ? '#a29bfe' : undefined }}
+            >
+              <Users className="w-4 h-4" />
+              双人合奏
             </Link>
             <Link
               to="/gallery"
