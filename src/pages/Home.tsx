@@ -72,33 +72,34 @@ const Home: React.FC = () => {
             <span className="gradient-text">键盘钢琴师</span>
           </h1>
           <p className="text-white/50 max-w-lg mx-auto text-base md:text-lg">
-            按下电脑键盘上的 A S D F G H J K L 键，开启你的音乐创作之旅
+            两个八度自由演奏！低八度 ZXCVBNM，高八度 ASDFGHJK，开启你的音乐创作之旅
           </p>
         </div>
 
-        <div className="mb-10">
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <Keyboard className="w-5 h-5 text-neon-cyan" />
-            <span className="text-white/60 text-sm">
-              白键: <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">A</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">S</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">D</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">F</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">G</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">H</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">J</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">K</kbd>
-            </span>
+        <div className="mb-10 space-y-3">
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <span className="text-neon-cyan text-xs md:text-sm font-semibold whitespace-nowrap">🔽 低八度 C3-B3</span>
+            <span className="text-white/60 text-sm whitespace-nowrap">白键:</span>
+            {['Z', 'X', 'C', 'V', 'B', 'N', 'M'].map(k => (
+              <kbd key={`low-${k}`} className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-xs border border-cyan-500/30">{k}</kbd>
+            ))}
+            <span className="w-2" />
+            <span className="text-white/60 text-sm whitespace-nowrap">黑键:</span>
+            {['1', '2', '4', '5', '6'].map(k => (
+              <kbd key={`low-b-${k}`} className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-xs border border-cyan-500/30">{k}</kbd>
+            ))}
           </div>
-          <div className="flex items-center justify-center gap-3">
-            <span className="w-5" />
-            <span className="text-white/60 text-sm">
-              黑键: <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">W</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">E</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">T</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">Y</kbd>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs mx-1">U</kbd>
-            </span>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <span className="text-neon-pink text-xs md:text-sm font-semibold whitespace-nowrap">🔼 高八度 C4-C5</span>
+            <span className="text-white/60 text-sm whitespace-nowrap">白键:</span>
+            {['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K'].map(k => (
+              <kbd key={`high-${k}`} className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs border border-white/20">{k}</kbd>
+            ))}
+            <span className="w-2" />
+            <span className="text-white/60 text-sm whitespace-nowrap">黑键:</span>
+            {['W', 'E', 'T', 'Y', 'U'].map(k => (
+              <kbd key={`high-b-${k}`} className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-xs border border-white/20">{k}</kbd>
+            ))}
           </div>
         </div>
 
