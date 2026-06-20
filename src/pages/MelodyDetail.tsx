@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X, Edit3, Trash2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X, Edit3, Trash2, AlertTriangle, Share2 } from 'lucide-react';
 import { useAudio, PRESET_CONFIGS, TimbreConfig } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi, favoritesApi } from '@/services/api';
@@ -8,6 +8,7 @@ import { Melody, CommentWithUser, CommentThread } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 import { useRecordingStore } from '@/store/recordingStore';
 import { exportMidi, exportWav, exportJson, sanitizeFilename } from '@/utils/exportUtils';
+import ShareModal from '@/components/ShareModal';
 
 const MelodyDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +34,7 @@ const MelodyDetail: React.FC = () => {
   const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(new Set());
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -516,6 +518,14 @@ const MelodyDetail: React.FC = () => {
                 <span>{likes}</span>
               </button>
 
+              <button
+                onClick={() => setShowShareModal(true)}
+                className="flex items-center gap-2 px-5 py-3 rounded-full font-semibold transition-all duration-300 bg-white/5 text-white/70 border border-white/10 hover:text-neon-purple hover:border-neon-purple/30 hover:bg-neon-purple/10"
+              >
+                <Share2 className="w-5 h-5" />
+                <span>分享</span>
+              </button>
+
               <div className="relative" ref={exportMenuRef}>
                 <button
                   onClick={() => setShowExportMenu(!showExportMenu)}
@@ -859,6 +869,18 @@ const MelodyDetail: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {melody && (
+        <ShareModal
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          title={melody.title}
+          author={melody.author}
+          noteCount={melody.notes.length}
+          duration={melody.duration}
+          melodyId={melody.id}
+        />
       )}
     </div>
   );

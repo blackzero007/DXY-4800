@@ -11,6 +11,7 @@ import Register from "@/pages/Register";
 import UserProfile from "@/pages/UserProfile";
 import Duet from "@/pages/Duet";
 import Favorites from "@/pages/Favorites";
+import { ToastProvider } from "@/components/Toast";
 import { useAuthStore } from "@/store/authStore";
 
 function AppRoutes() {
@@ -44,8 +45,10 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <Router>
-      <AppRoutes />
-    </Router>
+    <ToastProvider>
+      <Router>
+        <AppRoutes />
+      </Router>
+    </ToastProvider>
   );
 }
