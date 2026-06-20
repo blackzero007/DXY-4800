@@ -7,6 +7,16 @@ export interface MelodyNote {
   channel?: 'left' | 'right';
 }
 
+export interface Track {
+  id: string;
+  name: string;
+  notes: MelodyNote[];
+  color: string;
+  muted: boolean;
+  solo: boolean;
+  volume: number;
+}
+
 export interface DuetMelody {
   leftNotes: MelodyNote[];
   rightNotes: MelodyNote[];

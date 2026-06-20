@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Circle, Square, Play, Pause, Trash2, Send, Clock, Sliders } from 'lucide-react';
+import { Circle, Square, Play, Pause, Trash2, Send, Clock, Sliders, Layers, Volume2, VolumeX, Headphones, Plus, X, Edit2, Check } from 'lucide-react';
 import { useRecordingStore } from '@/store/recordingStore';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
-import { MelodyNote } from '@shared/types';
+import { MelodyNote, Track } from '@shared/types';
 
 interface RecordingControlsProps {
   onPublish: (notes: MelodyNote[], duration: number) => void;
@@ -12,12 +12,37 @@ interface RecordingControlsProps {
 
 const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
   const navigate = useNavigate();
-  const { isRecording, isPlaying, recordedNotes, recordingDuration, startRecording, stopRecording, setIsPlaying, clearRecording, setEditingMelody } = useRecordingStore();
+  const {
+    isRecording,
+    isPlaying,
+    isOverdubbing,
+    tracks,
+    recordedNotes,
+    recordingDuration,
+    startRecording,
+    stopRecording,
+    setIsPlaying,
+    clearRecording,
+    setEditingMelody,
+    startOverdubbing,
+    stopOverdubbing,
+    toggleMute,
+    toggleSolo,
+    setTrackVolume,
+    renameTrack,
+    deleteTrack,
+    getPlayableNotes,
+  } = useRecordingStore();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [showMixer, setShowMixer] = useState(false);
+  const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
+  const [editingTrackName, setEditingTrackName] = useState('');
   const timerRef = useRef<number | null>(null);
   const playbackTimeoutRef = useRef<number[]>([]);
+  const overdubPlaybackTimeoutRef = useRef<number[]>([]);
+  const activeTrackIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (isRecording) {
@@ -39,6 +64,13 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
     }
   }, [isRecording]);
 
+  useEffect(() => {
+    return () => {
+      playbackTimeoutRef.current.forEach(clearTimeout);
+      overdubPlaybackTimeoutRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
   const formatTime = (ms: number) => {
     const totalSeconds = Math.floor(ms / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -48,7 +80,8 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
   };
 
   const handlePlayback = () => {
-    if (recordedNotes.length === 0) return;
+    const playableNotes = getPlayableNotes();
+    if (playableNotes.length === 0) return;
     if (isPlaying) {
       playbackTimeoutRef.current.forEach(clearTimeout);
       playbackTimeoutRef.current = [];
@@ -59,7 +92,7 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
     setIsPlaying(true);
     startPlaybackTimer();
 
-    recordedNotes.forEach((noteData) => {
+    playableNotes.forEach((noteData) => {
       const pianoKey = PIANO_KEYS.find((k) => k.note === noteData.note);
       if (pianoKey) {
         const timeoutId = window.setTimeout(() => {
@@ -69,9 +102,10 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
       }
     });
 
+    const allNotes = getPlayableNotes();
     const totalDuration = Math.max(
       recordingDuration * 1000,
-      ...recordedNotes.map((n) => (n.startTime + n.duration) * 1000)
+      ...allNotes.map((n) => (n.startTime + n.duration) * 1000)
     );
     const endTimeout = window.setTimeout(() => {
       setIsPlaying(false);
@@ -80,36 +114,89 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
   };
 
   const handleStop = () => {
-    stopRecording();
+    if (isOverdubbing) {
+      overdubPlaybackTimeoutRef.current.forEach(clearTimeout);
+      overdubPlaybackTimeoutRef.current = [];
+      stopOverdubbing();
+    } else {
+      stopRecording();
+    }
     setElapsedTime(0);
   };
 
+  const handleOverdub = () => {
+    if (isOverdubbing) {
+      overdubPlaybackTimeoutRef.current.forEach(clearTimeout);
+      overdubPlaybackTimeoutRef.current = [];
+      stopOverdubbing();
+      setElapsedTime(0);
+    } else {
+      const existingTracks = tracks.filter(t => t.notes.length > 0 && !t.muted);
+      const hasSolo = tracks.some(t => t.solo);
+      const tracksToPlay = hasSolo
+        ? existingTracks.filter(t => t.solo)
+        : existingTracks;
+
+      startOverdubbing();
+
+      startPlaybackTimer();
+      tracksToPlay.forEach(track => {
+        track.notes.forEach((noteData) => {
+          const pianoKey = PIANO_KEYS.find((k) => k.note === noteData.note);
+          if (pianoKey) {
+            const timeoutId = window.setTimeout(() => {
+              playNoteTimed(pianoKey, 0, noteData.duration);
+            }, noteData.startTime * 1000);
+            overdubPlaybackTimeoutRef.current.push(timeoutId);
+          }
+        });
+      });
+    }
+  };
+
   const handleEditClick = () => {
-    if (recordedNotes.length === 0) return;
+    const allNotes = getPlayableNotes();
+    if (allNotes.length === 0) return;
     const finalDuration = Math.max(
       recordingDuration,
-      ...recordedNotes.map(n => n.startTime + n.duration)
+      ...allNotes.map(n => n.startTime + n.duration)
     );
-    setEditingMelody(null, '', recordedNotes, finalDuration);
+    setEditingMelody(null, '', allNotes, finalDuration);
     navigate('/editor');
   };
 
   const handlePublishClick = () => {
-    if (recordedNotes.length === 0) return;
+    const allNotes = getPlayableNotes();
+    if (allNotes.length === 0) return;
     setShowPublishModal(true);
   };
 
   const handleConfirmPublish = (_title: string, _author: string) => {
+    const allNotes = getPlayableNotes();
     const finalDuration = Math.max(
       recordingDuration,
-      ...recordedNotes.map((n) => n.startTime + n.duration)
+      ...allNotes.map((n) => n.startTime + n.duration)
     );
-    onPublish(recordedNotes, finalDuration);
+    onPublish(allNotes, finalDuration);
     setShowPublishModal(false);
     clearRecording();
   };
 
+  const startRenameTrack = (track: Track) => {
+    setEditingTrackId(track.id);
+    setEditingTrackName(track.name);
+  };
+
+  const finishRenameTrack = (trackId: string) => {
+    if (editingTrackName.trim()) {
+      renameTrack(trackId, editingTrackName.trim());
+    }
+    setEditingTrackId(null);
+    setEditingTrackName('');
+  };
+
   const noteCount = recordedNotes.length;
+  const trackCount = tracks.filter(t => t.notes.length > 0).length;
 
   return (
     <div className="glass-card p-6 w-full max-w-2xl mx-auto">
@@ -119,6 +206,11 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
             <>
               <Circle className="w-4 h-4 text-red-500 fill-red-500 animate-pulse" />
               <span className="text-red-400 font-mono text-lg">{formatTime(elapsedTime)}</span>
+              {isOverdubbing && (
+                <span className="px-2 py-0.5 text-xs rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  叠录中
+                </span>
+              )}
             </>
           )}
           {!isRecording && noteCount > 0 && (
@@ -129,17 +221,63 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
               </span>
               <span className="text-white/40 text-sm">·</span>
               <span className="text-white/60 text-sm">{noteCount} 个音符</span>
+              {trackCount > 1 && (
+                <>
+                  <span className="text-white/40 text-sm">·</span>
+                  <span className="text-white/60 text-sm">{trackCount} 条音轨</span>
+                </>
+              )}
             </>
           )}
           {!isRecording && noteCount === 0 && (
             <span className="text-white/40 text-sm">按下录制按钮开始创作</span>
           )}
         </div>
+        {!isRecording && noteCount > 0 && (
+          <button
+            onClick={() => setShowMixer(!showMixer)}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-all duration-300 ${
+              showMixer
+                ? 'bg-neon-purple/30 text-neon-purple border border-neon-purple/50'
+                : 'bg-white/5 text-white/60 hover:text-white/80 border border-white/10 hover:border-white/20'
+            }`}
+          >
+            <Sliders className="w-4 h-4" />
+            混音台
+          </button>
+        )}
       </div>
 
       {isRecording && <WaveformVisualizer />}
 
-      <div className="flex items-center justify-center gap-4">
+      {showMixer && !isRecording && (
+        <div className="mb-6 p-4 rounded-xl bg-black/20 border border-white/10">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-white/80 font-semibold text-sm">音轨列表</h4>
+            <span className="text-white/40 text-xs">{tracks.length} 条轨道</span>
+          </div>
+          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            {tracks.map((track) => (
+              <TrackItem
+                key={track.id}
+                track={track}
+                isEditing={editingTrackId === track.id}
+                editingName={editingTrackName}
+                onToggleMute={() => toggleMute(track.id)}
+                onToggleSolo={() => toggleSolo(track.id)}
+                onVolumeChange={(v) => setTrackVolume(track.id, v)}
+                onStartRename={() => startRenameTrack(track)}
+                onFinishRename={() => finishRenameTrack(track.id)}
+                onEditingNameChange={setEditingTrackName}
+                onDelete={() => deleteTrack(track.id)}
+                canDelete={tracks.length > 1 && track.notes.length === 0}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-center gap-4 flex-wrap">
         {!isRecording ? (
           <>
             <button
@@ -151,6 +289,13 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
             </button>
             {noteCount > 0 && (
               <>
+                <button
+                  onClick={handleOverdub}
+                  className="flex items-center gap-2 px-5 py-3 rounded-full bg-neon-purple/20 hover:bg-neon-purple/30 text-neon-purple font-semibold transition-all duration-300 border border-neon-purple/30 hover:border-neon-purple/50"
+                >
+                  <Layers className="w-5 h-5" />
+                  叠录
+                </button>
                 <button
                   onClick={handlePlayback}
                   className="flex items-center gap-2 px-5 py-3 rounded-full bg-neon-cyan/20 hover:bg-neon-cyan/30 text-neon-cyan font-semibold transition-all duration-300 border border-neon-cyan/30 hover:border-neon-cyan/50"
@@ -188,7 +333,7 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
             className="flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold transition-all duration-300 border border-white/20"
           >
             <Square className="w-5 h-5 fill-current" />
-            停止录制
+            {isOverdubbing ? '停止叠录' : '停止录制'}
           </button>
         )}
       </div>
@@ -199,6 +344,135 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
           onPublish={handleConfirmPublish}
         />
       )}
+    </div>
+  );
+};
+
+interface TrackItemProps {
+  track: Track;
+  isEditing: boolean;
+  editingName: string;
+  onToggleMute: () => void;
+  onToggleSolo: () => void;
+  onVolumeChange: (volume: number) => void;
+  onStartRename: () => void;
+  onFinishRename: () => void;
+  onEditingNameChange: (name: string) => void;
+  onDelete: () => void;
+  canDelete: boolean;
+}
+
+const TrackItem: React.FC<TrackItemProps> = ({
+  track,
+  isEditing,
+  editingName,
+  onToggleMute,
+  onToggleSolo,
+  onVolumeChange,
+  onStartRename,
+  onFinishRename,
+  onEditingNameChange,
+  onDelete,
+  canDelete,
+}) => {
+  const noteCount = track.notes.length;
+
+  return (
+    <div
+      className={`flex items-center gap-3 p-3 rounded-lg transition-all duration-200 ${
+        track.muted ? 'bg-white/5 opacity-60' : 'bg-white/5 hover:bg-white/10'
+      }`}
+      style={{ borderLeft: `3px solid ${track.color}` }}
+    >
+      {isEditing ? (
+        <input
+          type="text"
+          value={editingName}
+          onChange={(e) => onEditingNameChange(e.target.value)}
+          onBlur={onFinishRename}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onFinishRename();
+            if (e.key === 'Escape') {
+              onEditingNameChange(track.name);
+              onFinishRename();
+            }
+          }}
+          className="flex-1 px-2 py-1 text-sm bg-white/10 border border-white/20 rounded text-white focus:outline-none focus:border-neon-purple/50"
+          autoFocus
+        />
+      ) : (
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-white/90 font-medium text-sm truncate">{track.name}</span>
+            {noteCount > 0 && (
+              <span className="text-white/40 text-xs">{noteCount} 音符</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-1">
+        <button
+          onClick={onToggleSolo}
+          className={`p-1.5 rounded transition-colors ${
+            track.solo
+              ? 'bg-yellow-500/30 text-yellow-400'
+              : 'hover:bg-white/10 text-white/40 hover:text-white/60'
+          }`}
+          title="独奏"
+        >
+          <Headphones className="w-4 h-4" />
+        </button>
+        <button
+          onClick={onToggleMute}
+          className={`p-1.5 rounded transition-colors ${
+            track.muted
+              ? 'bg-red-500/30 text-red-400'
+              : 'hover:bg-white/10 text-white/40 hover:text-white/60'
+          }`}
+          title="静音"
+        >
+          {track.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        </button>
+        <div className="w-20">
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={track.volume}
+            onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+            className="w-full h-1 accent-neon-cyan"
+          />
+        </div>
+        {!isEditing && (
+          <button
+            onClick={onStartRename}
+            className="p-1.5 rounded hover:bg-white/10 text-white/40 hover:text-white/60 transition-colors"
+            title="重命名"
+          >
+            <Edit2 className="w-4 h-4" />
+          </button>
+        )}
+        {isEditing && (
+          <button
+            onClick={onFinishRename}
+            className="p-1.5 rounded hover:bg-white/10 text-neon-green transition-colors"
+            title="确认"
+          >
+            <Check className="w-4 h-4" />
+          </button>
+        )}
+        {canDelete && (
+          <button
+            onClick={onDelete}
+            className="p-1.5 rounded hover:bg-red-500/20 text-white/40 hover:text-red-400 transition-colors"
+            title="删除轨道"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };
