@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Music, Disc3, LogIn, LogOut, User, Trophy, Users } from 'lucide-react';
+import { Music, Disc3, LogIn, LogOut, User, Trophy, Users, Heart } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 
 const Navbar: React.FC = () => {
@@ -123,6 +123,16 @@ const Navbar: React.FC = () => {
                   >
                     <User className="w-4 h-4" />
                     个人主页
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowDropdown(false);
+                      navigate('/favorites');
+                    }}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors text-sm"
+                  >
+                    <Heart className="w-4 h-4" />
+                    我的收藏
                   </button>
                   <button
                     onClick={handleLogout}

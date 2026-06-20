@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
-import { melodyApi } from '@/services/api';
+import { melodyApi, favoritesApi } from '@/services/api';
 import { Melody, CommentWithUser } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 import { useRecordingStore } from '@/store/recordingStore';
@@ -15,11 +15,12 @@ const MelodyDetail: React.FC = () => {
   const { isAuthenticated, user } = useAuthStore();
   const { setEditingMelody } = useRecordingStore();
 
-  const [melody, setMelody] = useState<(Melody & { hasLiked: boolean }) | null>(null);
+  const [melody, setMelody] = useState<(Melody & { hasLiked: boolean; hasFavorited: boolean }) | null>(null);
   const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
+  const [hasFavorited, setHasFavorited] = useState(false);
   const [commentInput, setCommentInput] = useState('');
   const [loading, setLoading] = useState(true);
   const timeoutRef = useRef<number[]>([]);
@@ -37,6 +38,7 @@ const MelodyDetail: React.FC = () => {
           setMelody(melodyRes.data);
           setLikes(melodyRes.data.likes);
           setHasLiked(melodyRes.data.hasLiked);
+          setHasFavorited(melodyRes.data.hasFavorited || false);
         }
         if (commentsRes.success) {
           setComments(commentsRes.data);
@@ -102,6 +104,33 @@ const MelodyDetail: React.FC = () => {
     } catch (err) {
       console.error(err);
       alert('点赞失败，请稍后重试');
+    }
+  };
+
+  const handleFavorite = async () => {
+    if (!id) return;
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('收藏需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
+    try {
+      if (hasFavorited) {
+        const res = await favoritesApi.remove(id);
+        if (res.success) {
+          setHasFavorited(false);
+        }
+      } else {
+        const res = await favoritesApi.add(id);
+        if (res.success) {
+          setHasFavorited(true);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert('收藏失败，请稍后重试');
     }
   };
 
@@ -220,6 +249,19 @@ const MelodyDetail: React.FC = () => {
               >
                 {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 ml-0.5 fill-current" />}
                 {isPlaying ? '停止播放' : '播放全曲'}
+              </button>
+
+              <button
+                onClick={handleFavorite}
+                className={`flex items-center gap-2 px-5 py-3 rounded-full font-semibold transition-all duration-300 ${
+                  hasFavorited
+                    ? 'bg-neon-purple/20 text-neon-purple border border-neon-purple/30'
+                    : 'bg-white/5 text-white/70 border border-white/10 hover:text-neon-purple hover:border-neon-purple/30 hover:bg-neon-purple/10'
+                }`}
+                title={hasFavorited ? '取消收藏' : '收藏'}
+              >
+                <Heart className={`w-5 h-5 ${hasFavorited ? 'fill-current' : ''}`} />
+                <span>{hasFavorited ? '已收藏' : '收藏'}</span>
               </button>
 
               <button

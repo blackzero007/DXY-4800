@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Melody, Comment, MelodyNote, User, LikeRecord } from '../../shared/types';
+import { Melody, Comment, MelodyNote, User, LikeRecord, FavoriteRecord } from '../../shared/types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,6 +11,7 @@ const MELODIES_FILE = path.join(DATA_DIR, 'melodies.json');
 const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const LIKES_FILE = path.join(DATA_DIR, 'likes.json');
+const FAVORITES_FILE = path.join(DATA_DIR, 'favorites.json');
 
 const SAMPLE_NOTES: MelodyNote[] = [
   { note: 'C4', frequency: 261.63, startTime: 0, duration: 0.4, key: 'a' },
@@ -150,6 +151,8 @@ const INITIAL_LIKES: LikeRecord[] = [
   { id: 'like-12', melodyId: 'sample-1', userId: 'user-3', createdAt: Date.now() - 86400000 * 6 },
 ];
 
+const INITIAL_FAVORITES: FavoriteRecord[] = [];
+
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -165,6 +168,9 @@ function ensureDataDir() {
   }
   if (!fs.existsSync(LIKES_FILE)) {
     fs.writeFileSync(LIKES_FILE, JSON.stringify(INITIAL_LIKES, null, 2));
+  }
+  if (!fs.existsSync(FAVORITES_FILE)) {
+    fs.writeFileSync(FAVORITES_FILE, JSON.stringify(INITIAL_FAVORITES, null, 2));
   }
 }
 
@@ -250,6 +256,49 @@ export function addLikeRecord(record: LikeRecord): LikeRecord {
   likes.push(record);
   writeLikes(likes);
   return record;
+}
+
+export function readFavorites(): FavoriteRecord[] {
+  ensureDataDir();
+  try {
+    const data = fs.readFileSync(FAVORITES_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return INITIAL_FAVORITES;
+  }
+}
+
+export function writeFavorites(favorites: FavoriteRecord[]): void {
+  ensureDataDir();
+  fs.writeFileSync(FAVORITES_FILE, JSON.stringify(favorites, null, 2));
+}
+
+export function addFavoriteRecord(record: FavoriteRecord): FavoriteRecord {
+  const favorites = readFavorites();
+  favorites.push(record);
+  writeFavorites(favorites);
+  return record;
+}
+
+export function removeFavoriteRecord(userId: string, melodyId: string): boolean {
+  const favorites = readFavorites();
+  const index = favorites.findIndex(f => f.userId === userId && f.melodyId === melodyId);
+  if (index !== -1) {
+    favorites.splice(index, 1);
+    writeFavorites(favorites);
+    return true;
+  }
+  return false;
+}
+
+export function isFavorited(userId: string, melodyId: string): boolean {
+  const favorites = readFavorites();
+  return favorites.some(f => f.userId === userId && f.melodyId === melodyId);
+}
+
+export function getUserFavorites(userId: string): FavoriteRecord[] {
+  const favorites = readFavorites();
+  return favorites.filter(f => f.userId === userId).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 ensureDataDir();

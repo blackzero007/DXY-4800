@@ -3,9 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Heart, Play, Pause, Clock, Music2, User } from 'lucide-react';
 import { useAudio } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
-import { MelodySummary } from '@/services/api';
+import { MelodySummary, melodyApi, favoritesApi } from '@/services/api';
 import { useAuthStore } from '@/store/authStore';
-import { melodyApi } from '@/services/api';
 
 interface MelodyCardProps {
   melody: MelodySummary;
@@ -27,6 +26,7 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [liked, setLiked] = useState(melody.hasLiked);
   const [likes, setLikes] = useState(melody.likes);
+  const [favorited, setFavorited] = useState(melody.hasFavorited || false);
   const timeoutRef = useRef<number[]>([]);
   const gradientIndex = Math.abs(melody.id.charCodeAt(0)) % GRADIENT_COLORS.length;
 
@@ -108,6 +108,32 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
     }
   };
 
+  const handleFavorite = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('收藏需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
+    try {
+      if (favorited) {
+        const res = await favoritesApi.remove(melody.id);
+        if (res.success) {
+          setFavorited(false);
+        }
+      } else {
+        const res = await favoritesApi.add(melody.id);
+        if (res.success) {
+          setFavorited(true);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     return () => {
       timeoutRef.current.forEach(clearTimeout);
@@ -177,18 +203,31 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
             </div>
             <span>{formatDate(melody.createdAt)}</span>
           </div>
-          <button
-            onClick={handleLike}
-            disabled={liked}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-all duration-300 ${
-              liked
-                ? 'bg-neon-pink/20 text-neon-pink cursor-default'
-                : 'text-white/40 hover:text-neon-pink hover:bg-neon-pink/10'
-            }`}
-          >
-            <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
-            <span className="text-sm font-medium">{likes}</span>
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleFavorite}
+              className={`flex items-center justify-center w-8 h-8 rounded-full transition-all duration-300 ${
+                favorited
+                  ? 'bg-neon-purple/20 text-neon-purple'
+                  : 'text-white/40 hover:text-neon-purple hover:bg-neon-purple/10'
+              }`}
+              title={favorited ? '取消收藏' : '收藏'}
+            >
+              <Heart className={`w-4 h-4 ${favorited ? 'fill-current' : ''}`} />
+            </button>
+            <button
+              onClick={handleLike}
+              disabled={liked}
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-all duration-300 ${
+                liked
+                  ? 'bg-neon-pink/20 text-neon-pink cursor-default'
+                  : 'text-white/40 hover:text-neon-pink hover:bg-neon-pink/10'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+              <span className="text-sm font-medium">{likes}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

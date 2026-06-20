@@ -44,6 +44,8 @@ export interface MelodySummary {
   likes: number;
   noteCount: number;
   hasLiked: boolean;
+  hasFavorited?: boolean;
+  favoritedAt?: number;
 }
 
 export const authApi = {
@@ -76,7 +78,7 @@ export const melodyApi = {
     const queryStr = query.toString();
     return request<MelodySummary[]>(`/melodies${queryStr ? `?${queryStr}` : ''}`);
   },
-  get: (id: string) => request<Melody & { hasLiked: boolean }>(`/melodies/${id}`),
+  get: (id: string) => request<Melody & { hasLiked: boolean; hasFavorited: boolean }>(`/melodies/${id}`),
   create: (data: { title: string; notes: MelodyNote[]; duration: number }) =>
     request<{ id: string }>('/melodies', { method: 'POST', body: JSON.stringify(data) }, true),
   update: (id: string, data: { title?: string; notes?: MelodyNote[]; duration?: number }) =>
@@ -102,4 +104,15 @@ export const userApi = {
 export const leaderboardApi = {
   getLeaderboard: (type: LeaderboardType = 'daily') =>
     request<LeaderboardEntry[]>(`/leaderboard?type=${type}`),
+};
+
+export const favoritesApi = {
+  list: () =>
+    request<MelodySummary[]>('/favorites', {}, true),
+  add: (melodyId: string) =>
+    request<{ hasFavorited: boolean; favoritedAt: number }>(`/favorites/${melodyId}`, { method: 'POST' }, true),
+  remove: (melodyId: string) =>
+    request<{ hasFavorited: boolean }>(`/favorites/${melodyId}`, { method: 'DELETE' }, true),
+  check: (melodyId: string) =>
+    request<{ hasFavorited: boolean }>(`/favorites/check/${melodyId}`, {}, true),
 };

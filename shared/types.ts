@@ -106,6 +106,13 @@ export interface LikeRecord {
   createdAt: number;
 }
 
+export interface FavoriteRecord {
+  id: string;
+  melodyId: string;
+  userId: string;
+  createdAt: number;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   melodyId: string;

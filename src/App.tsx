@@ -10,6 +10,7 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import UserProfile from "@/pages/UserProfile";
 import Duet from "@/pages/Duet";
+import Favorites from "@/pages/Favorites";
 import { useAuthStore } from "@/store/authStore";
 
 function AppRoutes() {
@@ -35,6 +36,7 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/user/:name" element={<UserProfile />} />
+        <Route path="/favorites" element={<Favorites />} />
       </Routes>
     </div>
   );

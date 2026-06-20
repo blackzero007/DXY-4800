@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { Melody, Comment, CommentWithUser, MelodyNote, SortMode, DurationRange, LikeRecord } from '../../shared/types';
-import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord } from '../data/storage';
+import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord, isFavorited } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -65,6 +65,7 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
       likes: m.likes,
       noteCount: m.notes.length,
       hasLiked: userId ? m.likedBy.includes(userId) : false,
+      hasFavorited: userId ? isFavorited(userId, m.id) : false,
     };
   });
 
@@ -91,6 +92,7 @@ router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Resp
     ...melody,
     authorUsername,
     hasLiked: userId ? melody.likedBy.includes(userId) : false,
+    hasFavorited: userId ? isFavorited(userId, melody.id) : false,
   };
 
   res.json({ success: true, data: melodyWithLikeStatus });
