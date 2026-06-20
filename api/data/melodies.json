@@ -6,88 +6,23 @@
     "authorId": "user-1",
     "authorUsername": "chopin_fan",
     "notes": [
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 0,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 0.5,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 1,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "F4",
-        "frequency": 349.23,
-        "startTime": 1.5,
-        "duration": 0.4,
-        "key": "f"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 2,
-        "duration": 0.6,
-        "key": "g"
-      },
-      {
-        "note": "A4",
-        "frequency": 440,
-        "startTime": 2.8,
-        "duration": 0.4,
-        "key": "h"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 3.4,
-        "duration": 0.4,
-        "key": "g"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 4,
-        "duration": 0.6,
-        "key": "d"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 4.8,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 5.4,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 6,
-        "duration": 0.8,
-        "key": "a"
-      }
+      { "note": "C4", "frequency": 261.63, "startTime": 0, "duration": 0.4, "key": "a" },
+      { "note": "D4", "frequency": 293.66, "startTime": 0.5, "duration": 0.4, "key": "s" },
+      { "note": "E4", "frequency": 329.63, "startTime": 1, "duration": 0.4, "key": "d" },
+      { "note": "F4", "frequency": 349.23, "startTime": 1.5, "duration": 0.4, "key": "f" },
+      { "note": "G4", "frequency": 392, "startTime": 2, "duration": 0.6, "key": "g" },
+      { "note": "A4", "frequency": 440, "startTime": 2.8, "duration": 0.4, "key": "h" },
+      { "note": "G4", "frequency": 392, "startTime": 3.4, "duration": 0.4, "key": "g" },
+      { "note": "E4", "frequency": 329.63, "startTime": 4, "duration": 0.6, "key": "d" },
+      { "note": "C4", "frequency": 261.63, "startTime": 4.8, "duration": 0.4, "key": "a" },
+      { "note": "D4", "frequency": 293.66, "startTime": 5.4, "duration": 0.4, "key": "s" },
+      { "note": "C4", "frequency": 261.63, "startTime": 6, "duration": 0.8, "key": "a" }
     ],
     "duration": 7,
     "createdAt": 1781618355110,
     "likes": 128,
-    "likedBy": []
+    "likedBy": [],
+    "tags": ["古典", "练习"]
   },
   {
     "id": "sample-2",
@@ -96,109 +31,26 @@
     "authorId": "user-2",
     "authorUsername": "mozart_reborn",
     "notes": [
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 0,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 0.5,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 1,
-        "duration": 0.4,
-        "key": "g"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 1.5,
-        "duration": 0.4,
-        "key": "g"
-      },
-      {
-        "note": "A4",
-        "frequency": 440,
-        "startTime": 2,
-        "duration": 0.4,
-        "key": "h"
-      },
-      {
-        "note": "A4",
-        "frequency": 440,
-        "startTime": 2.5,
-        "duration": 0.4,
-        "key": "h"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 3,
-        "duration": 0.8,
-        "key": "g"
-      },
-      {
-        "note": "F4",
-        "frequency": 349.23,
-        "startTime": 4,
-        "duration": 0.4,
-        "key": "f"
-      },
-      {
-        "note": "F4",
-        "frequency": 349.23,
-        "startTime": 4.5,
-        "duration": 0.4,
-        "key": "f"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 5,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 5.5,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 6,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 6.5,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 7,
-        "duration": 0.8,
-        "key": "a"
-      }
+      { "note": "C4", "frequency": 261.63, "startTime": 0, "duration": 0.4, "key": "a" },
+      { "note": "C4", "frequency": 261.63, "startTime": 0.5, "duration": 0.4, "key": "a" },
+      { "note": "G4", "frequency": 392, "startTime": 1, "duration": 0.4, "key": "g" },
+      { "note": "G4", "frequency": 392, "startTime": 1.5, "duration": 0.4, "key": "g" },
+      { "note": "A4", "frequency": 440, "startTime": 2, "duration": 0.4, "key": "h" },
+      { "note": "A4", "frequency": 440, "startTime": 2.5, "duration": 0.4, "key": "h" },
+      { "note": "G4", "frequency": 392, "startTime": 3, "duration": 0.8, "key": "g" },
+      { "note": "F4", "frequency": 349.23, "startTime": 4, "duration": 0.4, "key": "f" },
+      { "note": "F4", "frequency": 349.23, "startTime": 4.5, "duration": 0.4, "key": "f" },
+      { "note": "E4", "frequency": 329.63, "startTime": 5, "duration": 0.4, "key": "d" },
+      { "note": "E4", "frequency": 329.63, "startTime": 5.5, "duration": 0.4, "key": "d" },
+      { "note": "D4", "frequency": 293.66, "startTime": 6, "duration": 0.4, "key": "s" },
+      { "note": "D4", "frequency": 293.66, "startTime": 6.5, "duration": 0.4, "key": "s" },
+      { "note": "C4", "frequency": 261.63, "startTime": 7, "duration": 0.8, "key": "a" }
     ],
     "duration": 8,
     "createdAt": 1781704755110,
     "likes": 256,
-    "likedBy": []
+    "likedBy": [],
+    "tags": ["流行", "原创"]
   },
   {
     "id": "sample-3",
@@ -207,115 +59,26 @@
     "authorId": "user-3",
     "authorUsername": "beethoven_fan",
     "notes": [
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 0,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 0.5,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "F4",
-        "frequency": 349.23,
-        "startTime": 1,
-        "duration": 0.4,
-        "key": "f"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 1.5,
-        "duration": 0.4,
-        "key": "g"
-      },
-      {
-        "note": "G4",
-        "frequency": 392,
-        "startTime": 2,
-        "duration": 0.4,
-        "key": "g"
-      },
-      {
-        "note": "F4",
-        "frequency": 349.23,
-        "startTime": 2.5,
-        "duration": 0.4,
-        "key": "f"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 3,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 3.5,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 4,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "C4",
-        "frequency": 261.63,
-        "startTime": 4.5,
-        "duration": 0.4,
-        "key": "a"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 5,
-        "duration": 0.4,
-        "key": "s"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 5.5,
-        "duration": 0.4,
-        "key": "d"
-      },
-      {
-        "note": "E4",
-        "frequency": 329.63,
-        "startTime": 6,
-        "duration": 0.6,
-        "key": "d"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 6.8,
-        "duration": 0.2,
-        "key": "s"
-      },
-      {
-        "note": "D4",
-        "frequency": 293.66,
-        "startTime": 7.2,
-        "duration": 0.8,
-        "key": "s"
-      }
+      { "note": "E4", "frequency": 329.63, "startTime": 0, "duration": 0.4, "key": "d" },
+      { "note": "E4", "frequency": 329.63, "startTime": 0.5, "duration": 0.4, "key": "d" },
+      { "note": "F4", "frequency": 349.23, "startTime": 1, "duration": 0.4, "key": "f" },
+      { "note": "G4", "frequency": 392, "startTime": 1.5, "duration": 0.4, "key": "g" },
+      { "note": "G4", "frequency": 392, "startTime": 2, "duration": 0.4, "key": "g" },
+      { "note": "F4", "frequency": 349.23, "startTime": 2.5, "duration": 0.4, "key": "f" },
+      { "note": "E4", "frequency": 329.63, "startTime": 3, "duration": 0.4, "key": "d" },
+      { "note": "D4", "frequency": 293.66, "startTime": 3.5, "duration": 0.4, "key": "s" },
+      { "note": "C4", "frequency": 261.63, "startTime": 4, "duration": 0.4, "key": "a" },
+      { "note": "C4", "frequency": 261.63, "startTime": 4.5, "duration": 0.4, "key": "a" },
+      { "note": "D4", "frequency": 293.66, "startTime": 5, "duration": 0.4, "key": "s" },
+      { "note": "E4", "frequency": 329.63, "startTime": 5.5, "duration": 0.4, "key": "d" },
+      { "note": "E4", "frequency": 329.63, "startTime": 6, "duration": 0.6, "key": "d" },
+      { "note": "D4", "frequency": 293.66, "startTime": 6.8, "duration": 0.2, "key": "s" },
+      { "note": "D4", "frequency": 293.66, "startTime": 7.2, "duration": 0.8, "key": "s" }
     ],
     "duration": 8,
     "createdAt": 1781791155110,
     "likes": 512,
-    "likedBy": []
+    "likedBy": [],
+    "tags": ["古典", "即兴"]
   }
 ]

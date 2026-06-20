@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Clock, Sparkles, Search, X, Music2, Timer, Loader2 } from 'lucide-react';
+import { Flame, Clock, Sparkles, Search, X, Music2, Timer, Loader2, Tag } from 'lucide-react';
 import MelodyCard from '@/components/MelodyCard';
-import { melodyApi, MelodySummary, ListMelodiesParams } from '@/services/api';
+import { melodyApi, MelodySummary, ListMelodiesParams, TagInfo } from '@/services/api';
 import { SortMode, DurationRange } from '@shared/types';
 
 const PAGE_SIZE = 12;
@@ -44,6 +44,8 @@ const Gallery: React.FC = () => {
   const [durationRange, setDurationRange] = useState<DurationRange>('all');
   const [noteMin, setNoteMin] = useState<string>('');
   const [noteMax, setNoteMax] = useState<string>('');
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [availableTags, setAvailableTags] = useState<TagInfo[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -77,6 +79,7 @@ const Gallery: React.FC = () => {
       if (noteMax !== '' && !Number.isNaN(Number(noteMax))) {
         params.noteMax = Number(noteMax);
       }
+      if (selectedTag) params.tag = selectedTag;
 
       const res = await melodyApi.list(params);
       if (res.success) {
@@ -96,11 +99,19 @@ const Gallery: React.FC = () => {
       setLoadingMore(false);
       isFetchingRef.current = false;
     }
-  }, [sortMode, searchText, durationRange, noteMin, noteMax]);
+  }, [sortMode, searchText, durationRange, noteMin, noteMax, selectedTag]);
 
   useEffect(() => {
     fetchMelodies(null, true);
   }, [fetchMelodies]);
+
+  useEffect(() => {
+    melodyApi.getTags().then(res => {
+      if (res.success) {
+        setAvailableTags(res.data);
+      }
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (observerRef.current) {
@@ -148,10 +159,11 @@ const Gallery: React.FC = () => {
     setDurationRange('all');
     setNoteMin('');
     setNoteMax('');
+    setSelectedTag('');
   };
 
   const hasActiveFilters =
-    searchText !== '' || durationRange !== 'all' || noteMin !== '' || noteMax !== '';
+    searchText !== '' || durationRange !== 'all' || noteMin !== '' || noteMax !== '' || selectedTag !== '';
 
   return (
     <div className="relative z-10 min-h-screen pb-20">
@@ -189,6 +201,41 @@ const Gallery: React.FC = () => {
             )}
           </div>
         </div>
+
+        {availableTags.length > 0 && (
+          <div className="mb-6">
+            <div className="flex items-center gap-3 mb-3">
+              <Tag className="w-4 h-4 text-white/60" />
+              <span className="text-white/60 text-sm">标签筛选：</span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+              <button
+                onClick={() => setSelectedTag('')}
+                className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                  selectedTag === ''
+                    ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                    : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                }`}
+              >
+                全部
+              </button>
+              {availableTags.map(tag => (
+                <button
+                  key={tag.name}
+                  onClick={() => setSelectedTag(selectedTag === tag.name ? '' : tag.name)}
+                  className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                    selectedTag === tag.name
+                      ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                      : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                  }`}
+                >
+                  {tag.name}
+                  <span className="ml-1.5 text-xs opacity-60">{tag.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="glass-card p-5 rounded-2xl mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">

@@ -7,7 +7,7 @@ import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { MelodyNote, Track } from '@shared/types';
 
 interface RecordingControlsProps {
-  onPublish: (notes: MelodyNote[], duration: number) => void;
+  onPublish: (notes: MelodyNote[], duration: number, tags?: string[]) => void;
 }
 
 const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
@@ -171,13 +171,13 @@ const RecordingControls: React.FC<RecordingControlsProps> = ({ onPublish }) => {
     setShowPublishModal(true);
   };
 
-  const handleConfirmPublish = (_title: string, _author: string) => {
+  const handleConfirmPublish = (_title: string, _author: string, tags?: string[]) => {
     const allNotes = getPlayableNotes();
     const finalDuration = Math.max(
       recordingDuration,
       ...allNotes.map((n) => n.startTime + n.duration)
     );
-    onPublish(allNotes, finalDuration);
+    onPublish(allNotes, finalDuration, tags);
     setShowPublishModal(false);
     clearRecording();
   };
@@ -497,12 +497,25 @@ const WaveformVisualizer: React.FC = () => {
 
 interface PublishModalProps {
   onClose: () => void;
-  onPublish: (title: string, author: string) => void;
+  onPublish: (title: string, author: string, tags?: string[]) => void;
 }
+
+const AVAILABLE_TAGS = ['古典', '流行', '练习', '原创', '即兴'];
 
 const PublishModal: React.FC<PublishModalProps> = ({ onClose, onPublish }) => {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev => {
+      if (prev.includes(tag)) {
+        return prev.filter(t => t !== tag);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, tag];
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
@@ -531,6 +544,25 @@ const PublishModal: React.FC<PublishModalProps> = ({ onClose, onPublish }) => {
               className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors"
             />
           </div>
+          <div>
+            <label className="block text-sm text-white/60 mb-2">作品标签 <span className="text-white/30">（可选，最多3个）</span></label>
+            <div className="flex flex-wrap gap-2">
+              {AVAILABLE_TAGS.map(tag => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => toggleTag(tag)}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                    selectedTags.includes(tag)
+                      ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                      : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                  }`}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex gap-3 mt-8">
@@ -541,7 +573,7 @@ const PublishModal: React.FC<PublishModalProps> = ({ onClose, onPublish }) => {
             取消
           </button>
           <button
-            onClick={() => onPublish(title || '未命名作品', author || '匿名艺术家')}
+            onClick={() => onPublish(title || '未命名作品', author || '匿名艺术家', selectedTags.length > 0 ? selectedTags : undefined)}
             disabled={!title.trim()}
             className="flex-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
           >

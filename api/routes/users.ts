@@ -63,6 +63,7 @@ router.get('/users/:username/melodies', optionalAuthMiddleware, (req: AuthReques
       likes: m.likes,
       noteCount: m.notes.length,
       hasLiked: userId ? m.likedBy.includes(userId) : false,
+      tags: Array.isArray(m.tags) ? m.tags : [],
     };
   });
 

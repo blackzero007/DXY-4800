@@ -46,6 +46,7 @@ export interface MelodySummary {
   hasLiked: boolean;
   hasFavorited?: boolean;
   favoritedAt?: number;
+  tags: string[];
 }
 
 export const authApi = {
@@ -79,9 +80,15 @@ export interface ListMelodiesParams {
   durationRange?: DurationRange;
   noteMin?: number;
   noteMax?: number;
+  tag?: string;
   page?: number;
   pageSize?: number;
   cursor?: string;
+}
+
+export interface TagInfo {
+  name: string;
+  count: number;
 }
 
 export const melodyApi = {
@@ -92,6 +99,7 @@ export const melodyApi = {
     if (params.durationRange) query.append('durationRange', params.durationRange);
     if (params.noteMin !== undefined) query.append('noteMin', String(params.noteMin));
     if (params.noteMax !== undefined) query.append('noteMax', String(params.noteMax));
+    if (params.tag) query.append('tag', params.tag);
     if (params.page !== undefined) query.append('page', String(params.page));
     if (params.pageSize !== undefined) query.append('pageSize', String(params.pageSize));
     if (params.cursor) query.append('cursor', params.cursor);
@@ -99,9 +107,9 @@ export const melodyApi = {
     return request<PaginatedMelodies>(`/melodies${queryStr ? `?${queryStr}` : ''}`);
   },
   get: (id: string) => request<Melody & { hasLiked: boolean; hasFavorited: boolean }>(`/melodies/${id}`),
-  create: (data: { title: string; notes: MelodyNote[]; duration: number }) =>
+  create: (data: { title: string; notes: MelodyNote[]; duration: number; tags?: string[] }) =>
     request<{ id: string }>('/melodies', { method: 'POST', body: JSON.stringify(data) }, true),
-  update: (id: string, data: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number }) =>
+  update: (id: string, data: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number; tags?: string[] }) =>
     request<Melody>(`/melodies/${id}`, { method: 'PUT', body: JSON.stringify(data) }, true),
   remove: (id: string) =>
     request<null>(`/melodies/${id}`, { method: 'DELETE' }, true),
@@ -110,6 +118,8 @@ export const melodyApi = {
   getComments: (id: string) => request<CommentThread[]>(`/melodies/${id}/comments`),
   addComment: (id: string, data: { content: string; parentId?: string | null; replyToUserId?: string | null; replyToUserNickname?: string | null }) =>
     request<CommentWithUser>(`/melodies/${id}/comments`, { method: 'POST', body: JSON.stringify(data) }, true),
+  getTags: () =>
+    request<TagInfo[]>('/melodies/tags'),
 };
 
 export const userApi = {

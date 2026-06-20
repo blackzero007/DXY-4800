@@ -35,6 +35,7 @@ export interface Melody {
   createdAt: number;
   likes: number;
   likedBy: string[];
+  tags: string[];
 }
 
 export interface Comment {
@@ -116,6 +117,7 @@ export interface MelodyFilterParams {
   noteMin?: number;
   noteMax?: number;
   sort?: SortMode;
+  tag?: string;
 }
 
 export interface LikeRecord {

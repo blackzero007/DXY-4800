@@ -102,6 +102,7 @@ const INITIAL_MELODIES: Melody[] = [
     createdAt: Date.now() - 86400000 * 3,
     likes: 128,
     likedBy: [],
+    tags: ['古典', '练习'],
   },
   {
     id: 'sample-2',
@@ -115,6 +116,7 @@ const INITIAL_MELODIES: Melody[] = [
     createdAt: Date.now() - 86400000 * 2,
     likes: 256,
     likedBy: [],
+    tags: ['流行', '原创'],
   },
   {
     id: 'sample-3',
@@ -128,6 +130,7 @@ const INITIAL_MELODIES: Melody[] = [
     createdAt: Date.now() - 86400000,
     likes: 512,
     likedBy: [],
+    tags: ['古典', '即兴'],
   },
 ];
 
@@ -227,6 +230,7 @@ export function readMelodies(): Melody[] {
     const melodies = JSON.parse(data);
     return melodies.map((m: Melody) => ({
       description: '',
+      tags: [],
       ...m,
     }));
   } catch {

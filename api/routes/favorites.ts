@@ -41,6 +41,7 @@ router.get('/favorites', authMiddleware, (req: AuthRequest, res: Response) => {
       hasLiked: melody.likedBy.includes(userId),
       hasFavorited: true,
       favoritedAt: fav.createdAt,
+      tags: Array.isArray(melody.tags) ? melody.tags : [],
     };
   }).filter(Boolean);
 

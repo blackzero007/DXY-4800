@@ -15,6 +15,7 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
   const durationRange = (req.query.durationRange as DurationRange) || 'all';
   const noteMin = req.query.noteMin ? Number(req.query.noteMin) : undefined;
   const noteMax = req.query.noteMax ? Number(req.query.noteMax) : undefined;
+  const tag = (req.query.tag as string) || '';
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 12));
   const cursor = (req.query.cursor as string) || '';
@@ -43,6 +44,10 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
   }
   if (noteMax !== undefined && !Number.isNaN(noteMax)) {
     melodies = melodies.filter((m) => m.notes.length <= noteMax);
+  }
+
+  if (tag.trim()) {
+    melodies = melodies.filter((m) => Array.isArray(m.tags) && m.tags.includes(tag.trim()));
   }
 
   if (sort === 'hot') {
@@ -83,6 +88,7 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
       noteCount: m.notes.length,
       hasLiked: userId ? m.likedBy.includes(userId) : false,
       hasFavorited: userId ? isFavorited(userId, m.id) : false,
+      tags: Array.isArray(m.tags) ? m.tags : [],
     };
   });
 
@@ -100,6 +106,23 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
       },
     },
   });
+});
+
+router.get('/melodies/tags', (_req: AuthRequest, res: Response) => {
+  const melodies = readMelodies();
+  const tagCountMap = new Map<string, number>();
+  melodies.forEach(m => {
+    if (Array.isArray(m.tags)) {
+      m.tags.forEach(tag => {
+        tagCountMap.set(tag, (tagCountMap.get(tag) || 0) + 1);
+      });
+    }
+  });
+  const tags = Array.from(tagCountMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+
+  res.json({ success: true, data: tags });
 });
 
 router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Response) => {
@@ -129,7 +152,7 @@ router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Resp
 });
 
 router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
-  const { title, description, notes, duration }: { title: string; description?: string; notes: MelodyNote[]; duration: number } = req.body;
+  const { title, description, notes, duration, tags }: { title: string; description?: string; notes: MelodyNote[]; duration: number; tags?: string[] } = req.body;
 
   if (!req.user) {
     return res.status(401).json({ success: false, data: null, message: '请先登录' });
@@ -151,6 +174,7 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
     createdAt: Date.now(),
     likes: 0,
     likedBy: [],
+    tags: Array.isArray(tags) ? tags.slice(0, 3) : [],
   };
 
   const melodies = readMelodies();
@@ -162,7 +186,7 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
 
 router.put('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const { title, description, notes, duration }: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number } = req.body;
+  const { title, description, notes, duration, tags }: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number; tags?: string[] } = req.body;
 
   if (!req.user) {
     return res.status(401).json({ success: false, data: null, message: '请先登录' });
@@ -194,6 +218,9 @@ router.put('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) =>
     melody.duration = duration;
   } else if (notes !== undefined && notes.length > 0) {
     melody.duration = Math.max(...notes.map(n => n.startTime + n.duration));
+  }
+  if (tags !== undefined) {
+    melody.tags = Array.isArray(tags) ? tags.slice(0, 3) : [];
   }
 
   melodies[melodyIndex] = melody;

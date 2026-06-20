@@ -195,6 +195,18 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick, onFavoriteChan
               <User className="w-3.5 h-3.5" />
               <span>{melody.author}</span>
             </Link>
+            {melody.tags && melody.tags.length > 0 && (
+              <div className="flex gap-1.5 mt-2">
+                {melody.tags.map(tag => (
+                  <span
+                    key={tag}
+                    className="px-2 py-0.5 rounded-full text-xs bg-white/5 border border-white/10 text-white/40"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

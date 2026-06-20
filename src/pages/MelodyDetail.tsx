@@ -37,6 +37,7 @@ const MelodyDetail: React.FC = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editTags, setEditTags] = useState<string[]>([]);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -161,6 +162,7 @@ const MelodyDetail: React.FC = () => {
     if (!melody) return;
     setEditTitle(melody.title);
     setEditDescription(melody.description || '');
+    setEditTags(Array.isArray(melody.tags) ? [...melody.tags] : []);
     setShowEditModal(true);
   };
 
@@ -168,6 +170,7 @@ const MelodyDetail: React.FC = () => {
     setShowEditModal(false);
     setEditTitle('');
     setEditDescription('');
+    setEditTags([]);
   };
 
   const handleUpdateMelody = async (e: React.FormEvent) => {
@@ -178,9 +181,10 @@ const MelodyDetail: React.FC = () => {
       const res = await melodyApi.update(id, {
         title: editTitle.trim(),
         description: editDescription.trim(),
+        tags: editTags,
       });
       if (res.success) {
-        setMelody(prev => prev ? { ...prev, title: editTitle.trim(), description: editDescription.trim() } : null);
+        setMelody(prev => prev ? { ...prev, title: editTitle.trim(), description: editDescription.trim(), tags: editTags } : null);
         handleCloseEditModal();
       } else {
         alert(res.message || '更新失败');
@@ -477,6 +481,18 @@ const MelodyDetail: React.FC = () => {
                   <span>{melody.notes.length} 音符</span>
                 </div>
               </div>
+              {melody.tags && melody.tags.length > 0 && (
+                <div className="flex gap-2 mt-2">
+                  {melody.tags.map(tag => (
+                    <span
+                      key={tag}
+                      className="px-3 py-1 rounded-full text-xs bg-white/5 border border-white/10 text-white/40"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -791,6 +807,31 @@ const MelodyDetail: React.FC = () => {
                   rows={4}
                   className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors resize-none"
                 />
+              </div>
+              <div>
+                <label className="block text-white/60 text-sm mb-2">作品标签 <span className="text-white/30">（最多3个）</span></label>
+                <div className="flex flex-wrap gap-2">
+                  {['古典', '流行', '练习', '原创', '即兴'].map(tag => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        setEditTags(prev => {
+                          if (prev.includes(tag)) return prev.filter(t => t !== tag);
+                          if (prev.length >= 3) return prev;
+                          return [...prev, tag];
+                        });
+                      }}
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                        editTags.includes(tag)
+                          ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                          : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button

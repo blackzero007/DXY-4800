@@ -111,7 +111,7 @@ const Home: React.FC = () => {
     );
   }, [setRecordingCallbacks]);
 
-  const handlePublish = async (notes: MelodyNote[], duration: number) => {
+  const handlePublish = async (notes: MelodyNote[], duration: number, tags?: string[]) => {
     if (!isAuthenticated || !user) {
       const shouldLogin = window.confirm('发布作品需要登录，是否前往登录？');
       if (shouldLogin) {
@@ -128,6 +128,7 @@ const Home: React.FC = () => {
         title: titleInput.trim() || '未命名作品',
         notes,
         duration,
+        tags,
       });
 
       if (res.success) {
