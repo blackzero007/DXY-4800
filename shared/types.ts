@@ -33,11 +33,19 @@ export interface Comment {
   authorId: string;
   content: string;
   createdAt: number;
+  parentId?: string | null;
+  replyToUserId?: string | null;
+  replyToUserNickname?: string | null;
 }
 
 export interface CommentWithUser extends Comment {
   authorUsername: string;
   authorAvatar: string;
+}
+
+export interface CommentThread extends CommentWithUser {
+  replies: CommentThread[];
+  replyCount: number;
 }
 
 export interface User {

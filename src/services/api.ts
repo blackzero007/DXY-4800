@@ -1,4 +1,4 @@
-import { Melody, MelodyNote, CommentWithUser, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, UserProfile, DurationRange, LeaderboardType, LeaderboardEntry } from '@shared/types';
+import { Melody, MelodyNote, CommentWithUser, CommentThread, SortMode, ApiResponse, LoginRequest, RegisterRequest, AuthResponse, UserPublic, UserProfile, DurationRange, LeaderboardType, LeaderboardEntry } from '@shared/types';
 
 const API_BASE = '/api';
 
@@ -85,8 +85,8 @@ export const melodyApi = {
     request<Melody>(`/melodies/${id}`, { method: 'PUT', body: JSON.stringify(data) }, true),
   like: (id: string) =>
     request<{ likes: number; hasLiked: boolean }>(`/melodies/${id}/like`, { method: 'POST' }, true),
-  getComments: (id: string) => request<CommentWithUser[]>(`/melodies/${id}/comments`),
-  addComment: (id: string, data: { content: string }) =>
+  getComments: (id: string) => request<CommentThread[]>(`/melodies/${id}/comments`),
+  addComment: (id: string, data: { content: string; parentId?: string | null; replyToUserId?: string | null; replyToUserNickname?: string | null }) =>
     request<CommentWithUser>(`/melodies/${id}/comments`, { method: 'POST', body: JSON.stringify(data) }, true),
 };
 

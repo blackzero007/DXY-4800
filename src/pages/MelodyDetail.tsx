@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, FileAudio, FileJson, File } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X } from 'lucide-react';
 import { useAudio, PRESET_CONFIGS, TimbreConfig } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi, favoritesApi } from '@/services/api';
-import { Melody, CommentWithUser } from '@shared/types';
+import { Melody, CommentWithUser, CommentThread } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 import { useRecordingStore } from '@/store/recordingStore';
 import { exportMidi, exportWav, exportJson, sanitizeFilename } from '@/utils/exportUtils';
@@ -17,7 +17,7 @@ const MelodyDetail: React.FC = () => {
   const { setEditingMelody } = useRecordingStore();
 
   const [melody, setMelody] = useState<(Melody & { hasLiked: boolean; hasFavorited: boolean }) | null>(null);
-  const [comments, setComments] = useState<CommentWithUser[]>([]);
+  const [comments, setComments] = useState<CommentThread[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
@@ -28,6 +28,9 @@ const MelodyDetail: React.FC = () => {
   const [exporting, setExporting] = useState<string | null>(null);
   const [selectedTimbre, setSelectedTimbre] = useState<'current' | 'piano' | 'organ' | 'musicbox'>('current');
   const [selectedBpm, setSelectedBpm] = useState(120);
+  const [replyingTo, setReplyingTo] = useState<{ commentId: string; authorId: string; authorNickname: string; parentId: string } | null>(null);
+  const [replyInput, setReplyInput] = useState('');
+  const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(new Set());
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number[]>([]);
 
@@ -146,6 +149,84 @@ const MelodyDetail: React.FC = () => {
     navigate(`/editor/${id}`);
   };
 
+  const countAllComments = (threads: CommentThread[]): number => {
+    let count = 0;
+    threads.forEach(t => {
+      count += 1 + (t.replyCount || 0);
+    });
+    return count;
+  };
+
+  const insertCommentIntoThread = (threads: CommentThread[], newComment: CommentWithUser, parentId: string | null | undefined): CommentThread[] => {
+    const newThread: CommentThread = {
+      ...newComment,
+      replies: [],
+      replyCount: 0,
+    };
+
+    if (!parentId) {
+      return [newThread, ...threads];
+    }
+
+    return threads.map(thread => {
+      const insert = (t: CommentThread): CommentThread => {
+        if (t.id === parentId) {
+          return {
+            ...t,
+            replies: [...t.replies, newThread],
+            replyCount: t.replyCount + 1,
+          };
+        }
+        if (t.replies.length > 0) {
+          const newReplies = t.replies.map(insert);
+          const replyCount = newReplies.reduce((acc, r) => acc + 1 + r.replyCount, 0);
+          return {
+            ...t,
+            replies: newReplies,
+            replyCount,
+          };
+        }
+        return t;
+      };
+      return insert(thread);
+    });
+  };
+
+  const toggleThreadCollapse = (commentId: string) => {
+    setCollapsedThreads(prev => {
+      const next = new Set(prev);
+      if (next.has(commentId)) {
+        next.delete(commentId);
+      } else {
+        next.add(commentId);
+      }
+      return next;
+    });
+  };
+
+  const handleStartReply = (comment: CommentThread) => {
+    if (!isAuthenticated) {
+      const shouldLogin = window.confirm('回复评论需要登录，是否前往登录？');
+      if (shouldLogin) {
+        navigate('/login');
+      }
+      return;
+    }
+    const rootId = comment.parentId || comment.id;
+    setReplyingTo({
+      commentId: comment.id,
+      authorId: comment.authorId,
+      authorNickname: comment.author,
+      parentId: rootId,
+    });
+    setReplyInput(`@${comment.author} `);
+  };
+
+  const handleCancelReply = () => {
+    setReplyingTo(null);
+    setReplyInput('');
+  };
+
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || !commentInput.trim()) return;
@@ -161,7 +242,7 @@ const MelodyDetail: React.FC = () => {
         content: commentInput.trim(),
       });
       if (res.success) {
-        setComments([res.data, ...comments]);
+        setComments(prev => insertCommentIntoThread(prev, res.data, null));
         setCommentInput('');
       } else {
         alert(res.message || '评论失败');
@@ -169,6 +250,29 @@ const MelodyDetail: React.FC = () => {
     } catch (err) {
       console.error(err);
       alert('评论失败，请稍后重试');
+    }
+  };
+
+  const handleSubmitReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !replyInput.trim() || !replyingTo) return;
+    try {
+      const res = await melodyApi.addComment(id, {
+        content: replyInput.trim(),
+        parentId: replyingTo.parentId,
+        replyToUserId: replyingTo.authorId,
+        replyToUserNickname: replyingTo.authorNickname,
+      });
+      if (res.success) {
+        setComments(prev => insertCommentIntoThread(prev, res.data, replyingTo.parentId));
+        setReplyInput('');
+        setReplyingTo(null);
+      } else {
+        alert(res.message || '回复失败');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('回复失败，请稍后重试');
     }
   };
 
@@ -482,7 +586,7 @@ const MelodyDetail: React.FC = () => {
         <div className="glass-card p-6">
           <div className="flex items-center gap-2 mb-6">
             <MessageCircle className="w-5 h-5 text-neon-cyan" />
-            <h2 className="font-display text-xl font-bold text-white">评论 ({comments.length})</h2>
+            <h2 className="font-display text-xl font-bold text-white">评论 ({countAllComments(comments)})</h2>
           </div>
 
           {isAuthenticated && user ? (
@@ -533,32 +637,245 @@ const MelodyDetail: React.FC = () => {
           {comments.length === 0 ? (
             <p className="text-center text-white/30 py-8">还没有评论，来抢沙发吧！</p>
           ) : (
-            <div className="space-y-4">
-              {comments.map((comment) => (
-                <div key={comment.id} className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
-                  <div className="flex items-start justify-between mb-2">
-                    <Link
-                      to={`/user/${comment.authorUsername}`}
-                      className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-                    >
-                      <img
-                        src={comment.authorAvatar}
-                        alt={comment.author}
-                        className="w-8 h-8 rounded-full border-2 border-neon-pink/50"
-                      />
-                      <div>
-                        <p className="text-white font-medium text-sm">{comment.author}</p>
-                        <p className="text-white/30 text-xs">{formatDate(comment.createdAt)}</p>
-                      </div>
-                    </Link>
-                  </div>
-                  <p className="text-white/70 ml-10">{comment.content}</p>
-                </div>
+            <div className="space-y-3">
+              {comments.map((thread) => (
+                <CommentItem
+                  key={thread.id}
+                  comment={thread}
+                  depth={0}
+                  formatDate={formatDate}
+                  collapsedThreads={collapsedThreads}
+                  onToggleCollapse={toggleThreadCollapse}
+                  onStartReply={handleStartReply}
+                  replyingTo={replyingTo}
+                  replyInput={replyInput}
+                  setReplyInput={setReplyInput}
+                  onSubmitReply={handleSubmitReply}
+                  onCancelReply={handleCancelReply}
+                  isAuthenticated={isAuthenticated}
+                  currentUserAvatar={user?.avatar}
+                  currentUserNickname={user?.nickname}
+                  navigate={navigate}
+                />
               ))}
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+};
+
+interface CommentItemProps {
+  comment: CommentThread;
+  depth: number;
+  formatDate: (timestamp: number) => string;
+  collapsedThreads: Set<string>;
+  onToggleCollapse: (commentId: string) => void;
+  onStartReply: (comment: CommentThread) => void;
+  replyingTo: { commentId: string; authorId: string; authorNickname: string; parentId: string } | null;
+  replyInput: string;
+  setReplyInput: (value: string) => void;
+  onSubmitReply: (e: React.FormEvent) => void;
+  onCancelReply: () => void;
+  isAuthenticated: boolean;
+  currentUserAvatar?: string;
+  currentUserNickname?: string;
+  navigate: (path: string) => void;
+}
+
+const CommentItem: React.FC<CommentItemProps> = ({
+  comment,
+  depth,
+  formatDate,
+  collapsedThreads,
+  onToggleCollapse,
+  onStartReply,
+  replyingTo,
+  replyInput,
+  setReplyInput,
+  onSubmitReply,
+  onCancelReply,
+  isAuthenticated,
+  currentUserAvatar,
+  currentUserNickname,
+  navigate,
+}) => {
+  const isCollapsed = collapsedThreads.has(comment.id);
+  const hasReplies = comment.replies && comment.replies.length > 0;
+  const isReplyingHere = replyingTo?.commentId === comment.id;
+  const borderColors = [
+    'border-neon-pink/30',
+    'border-neon-purple/30',
+    'border-neon-cyan/30',
+    'border-neon-blue/30',
+    'border-yellow-400/30',
+  ];
+  const borderColor = borderColors[depth % borderColors.length];
+
+  const renderContentWithMentions = (content: string) => {
+    const parts = content.split(/(@\S+)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('@')) {
+        return (
+          <span key={i} className="text-neon-cyan font-medium">
+            {part}
+          </span>
+        );
+      }
+      return <span key={i}>{part}</span>;
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div
+        className={`p-4 rounded-xl bg-white/[0.03] border ${depth > 0 ? 'ml-4 md:ml-8' : ''} ${depth > 0 ? `border-l-4 ${borderColor}` : 'border-white/5'}`}
+      >
+        <div className="flex items-start justify-between mb-2 gap-3">
+          <Link
+            to={`/user/${comment.authorUsername}`}
+            className="flex items-center gap-2 hover:opacity-80 transition-opacity flex-1 min-w-0"
+          >
+            <img
+              src={comment.authorAvatar}
+              alt={comment.author}
+              className={`w-8 h-8 rounded-full border-2 flex-shrink-0 ${depth === 0 ? 'border-neon-pink/50' : borderColor.replace('/30', '/50')}`}
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-white font-medium text-sm truncate">{comment.author}</p>
+                {comment.replyToUserNickname && comment.replyToUserNickname !== comment.author && (
+                  <span className="text-white/30 text-xs flex items-center gap-1">
+                    <ChevronRight className="w-3 h-3" />
+                    回复
+                    <span className="text-neon-cyan">@{comment.replyToUserNickname}</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-white/30 text-xs">{formatDate(comment.createdAt)}</p>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {hasReplies && (
+              <button
+                onClick={() => onToggleCollapse(comment.id)}
+                className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-white/50 hover:text-neon-cyan hover:bg-neon-cyan/10 transition-all"
+                title={isCollapsed ? '展开回复' : '折叠回复'}
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+                <span>{comment.replyCount} 条</span>
+              </button>
+            )}
+            <button
+              onClick={() => onStartReply(comment)}
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-white/50 hover:text-neon-pink hover:bg-neon-pink/10 transition-all"
+              title="回复"
+            >
+              <Reply className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">回复</span>
+            </button>
+          </div>
+        </div>
+
+        <p className="text-white/70 ml-10 text-sm leading-relaxed">
+          {renderContentWithMentions(comment.content)}
+        </p>
+
+        {isReplyingHere && (
+          <form onSubmit={onSubmitReply} className="mt-4 ml-10 space-y-3">
+            <div className="flex items-start gap-3">
+              {currentUserAvatar && (
+                <img
+                  src={currentUserAvatar}
+                  alt={currentUserNickname}
+                  className="w-8 h-8 rounded-full border-2 border-neon-pink/50 flex-shrink-0"
+                />
+              )}
+              <div className="flex-1 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-white/60 text-xs">
+                    回复 <span className="text-neon-cyan">@{comment.author}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onCancelReply}
+                    className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-all"
+                    title="取消"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={replyInput}
+                  onChange={(e) => setReplyInput(e.target.value)}
+                  placeholder={`回复 @${comment.author}...`}
+                  autoFocus
+                  className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm focus:outline-none focus:border-neon-pink/50 transition-colors"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={onCancelReply}
+                    className="px-4 py-2 rounded-lg text-white/60 text-sm hover:text-white hover:bg-white/10 transition-all"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!replyInput.replace(`@${comment.author} `, '').trim()}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-neon-pink to-neon-purple text-white font-medium text-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    发送
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {hasReplies && !isCollapsed && (
+        <div className="space-y-3">
+          {comment.replies.map((reply) => (
+            <CommentItem
+              key={reply.id}
+              comment={reply}
+              depth={depth + 1}
+              formatDate={formatDate}
+              collapsedThreads={collapsedThreads}
+              onToggleCollapse={onToggleCollapse}
+              onStartReply={onStartReply}
+              replyingTo={replyingTo}
+              replyInput={replyInput}
+              setReplyInput={setReplyInput}
+              onSubmitReply={onSubmitReply}
+              onCancelReply={onCancelReply}
+              isAuthenticated={isAuthenticated}
+              currentUserAvatar={currentUserAvatar}
+              currentUserNickname={currentUserNickname}
+              navigate={navigate}
+            />
+          ))}
+        </div>
+      )}
+
+      {hasReplies && isCollapsed && (
+        <button
+          onClick={() => onToggleCollapse(comment.id)}
+          className={`ml-4 md:ml-8 text-xs text-neon-cyan/70 hover:text-neon-cyan flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-neon-cyan/10 transition-all ${depth > 0 ? 'ml-8 md:ml-16' : ''}`}
+        >
+          <ChevronDown className="w-3.5 h-3.5" />
+          展开 {comment.replyCount} 条回复
+        </button>
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { Melody, Comment, CommentWithUser, MelodyNote, SortMode, DurationRange, LikeRecord } from '../../shared/types';
+import { Melody, Comment, CommentWithUser, CommentThread, MelodyNote, SortMode, DurationRange, LikeRecord } from '../../shared/types';
 import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord, isFavorited } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
@@ -205,11 +205,51 @@ router.post('/melodies/:id/like', authMiddleware, (req: AuthRequest, res: Respon
   res.json({ success: true, data: { likes: melody.likes, hasLiked: true } });
 });
 
+function buildCommentTree(commentsWithUser: CommentWithUser[]): CommentThread[] {
+  const commentMap = new Map<string, CommentThread>();
+  const roots: CommentThread[] = [];
+
+  commentsWithUser.forEach(c => {
+    commentMap.set(c.id, {
+      ...c,
+      replies: [],
+      replyCount: 0,
+    });
+  });
+
+  commentsWithUser.forEach(c => {
+    const thread = commentMap.get(c.id)!;
+    if (c.parentId && commentMap.has(c.parentId)) {
+      const parent = commentMap.get(c.parentId)!;
+      parent.replies.push(thread);
+    } else {
+      roots.push(thread);
+    }
+  });
+
+  function countReplies(thread: CommentThread): number {
+    let count = thread.replies.length;
+    thread.replies.forEach(r => {
+      count += countReplies(r);
+    });
+    thread.replyCount = count;
+    thread.replies.sort((a, b) => a.createdAt - b.createdAt);
+    return count;
+  }
+
+  roots.forEach(root => {
+    countReplies(root);
+  });
+
+  roots.sort((a, b) => b.createdAt - a.createdAt);
+
+  return roots;
+}
+
 router.get('/melodies/:id/comments', (req: AuthRequest, res: Response) => {
   const { id } = req.params;
   const comments = readComments()
-    .filter(c => c.melodyId === id)
-    .sort((a, b) => b.createdAt - a.createdAt);
+    .filter(c => c.melodyId === id);
 
   const commentsWithUser: CommentWithUser[] = comments.map((c) => {
     const user = findUserById(c.authorId);
@@ -220,12 +260,19 @@ router.get('/melodies/:id/comments', (req: AuthRequest, res: Response) => {
     };
   });
 
-  res.json({ success: true, data: commentsWithUser });
+  const commentTree = buildCommentTree(commentsWithUser);
+
+  res.json({ success: true, data: commentTree });
 });
 
 router.post('/melodies/:id/comments', authMiddleware, (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const { content }: { content: string } = req.body;
+  const { content, parentId, replyToUserId, replyToUserNickname }: {
+    content: string;
+    parentId?: string | null;
+    replyToUserId?: string | null;
+    replyToUserNickname?: string | null;
+  } = req.body;
 
   if (!req.user) {
     return res.status(401).json({ success: false, data: null, message: '请先登录' });
@@ -235,13 +282,35 @@ router.post('/melodies/:id/comments', authMiddleware, (req: AuthRequest, res: Re
     return res.status(400).json({ success: false, data: null, message: '评论内容不能为空' });
   }
 
+  let processedContent = content.trim();
+  let resolvedReplyToUserId = replyToUserId;
+  let resolvedReplyToUserNickname = replyToUserNickname;
+
+  if (parentId) {
+    const allComments = readComments();
+    const parentComment = allComments.find(c => c.id === parentId);
+    if (!parentComment) {
+      return res.status(404).json({ success: false, data: null, message: '被回复的评论不存在' });
+    }
+    if (!resolvedReplyToUserId) {
+      resolvedReplyToUserId = parentComment.authorId;
+      resolvedReplyToUserNickname = parentComment.author;
+    }
+    if (resolvedReplyToUserNickname && !processedContent.startsWith(`@${resolvedReplyToUserNickname}`)) {
+      processedContent = `@${resolvedReplyToUserNickname} ${processedContent}`;
+    }
+  }
+
   const newComment: Comment = {
     id: generateId(),
     melodyId: id,
     author: req.user.nickname,
     authorId: req.user.id,
-    content: content.trim(),
+    content: processedContent,
     createdAt: Date.now(),
+    parentId: parentId || null,
+    replyToUserId: resolvedReplyToUserId || null,
+    replyToUserNickname: resolvedReplyToUserNickname || null,
   };
 
   const comments = readComments();
