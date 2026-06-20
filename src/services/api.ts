@@ -81,8 +81,10 @@ export const melodyApi = {
   get: (id: string) => request<Melody & { hasLiked: boolean; hasFavorited: boolean }>(`/melodies/${id}`),
   create: (data: { title: string; notes: MelodyNote[]; duration: number }) =>
     request<{ id: string }>('/melodies', { method: 'POST', body: JSON.stringify(data) }, true),
-  update: (id: string, data: { title?: string; notes?: MelodyNote[]; duration?: number }) =>
+  update: (id: string, data: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number }) =>
     request<Melody>(`/melodies/${id}`, { method: 'PUT', body: JSON.stringify(data) }, true),
+  remove: (id: string) =>
+    request<null>(`/melodies/${id}`, { method: 'DELETE' }, true),
   like: (id: string) =>
     request<{ likes: number; hasLiked: boolean }>(`/melodies/${id}/like`, { method: 'POST' }, true),
   getComments: (id: string) => request<CommentThread[]>(`/melodies/${id}/comments`),

@@ -93,6 +93,7 @@ const INITIAL_MELODIES: Melody[] = [
   {
     id: 'sample-1',
     title: '升C小调练习曲',
+    description: '一首充满激情的练习曲，展现了钢琴的丰富表现力',
     author: '肖邦小迷弟',
     authorId: 'user-1',
     authorUsername: 'chopin_fan',
@@ -105,6 +106,7 @@ const INITIAL_MELODIES: Melody[] = [
   {
     id: 'sample-2',
     title: '小星星',
+    description: '经典的童谣旋律，简单却令人难忘',
     author: '莫扎特转世',
     authorId: 'user-2',
     authorUsername: 'mozart_reborn',
@@ -117,6 +119,7 @@ const INITIAL_MELODIES: Melody[] = [
   {
     id: 'sample-3',
     title: '欢乐颂',
+    description: '贝多芬第九交响曲经典主题，充满欢乐与希望',
     author: '贝多芬铁粉',
     authorId: 'user-3',
     authorUsername: 'beethoven_fan',
@@ -221,7 +224,11 @@ export function readMelodies(): Melody[] {
   ensureDataDir();
   try {
     const data = fs.readFileSync(MELODIES_FILE, 'utf-8');
-    return JSON.parse(data);
+    const melodies = JSON.parse(data);
+    return melodies.map((m: Melody) => ({
+      description: '',
+      ...m,
+    }));
   } catch {
     return INITIAL_MELODIES;
   }
@@ -230,6 +237,34 @@ export function readMelodies(): Melody[] {
 export function writeMelodies(melodies: Melody[]): void {
   ensureDataDir();
   fs.writeFileSync(MELODIES_FILE, JSON.stringify(melodies, null, 2));
+}
+
+export function deleteMelodyById(melodyId: string): boolean {
+  const melodies = readMelodies();
+  const index = melodies.findIndex(m => m.id === melodyId);
+  if (index === -1) return false;
+  melodies.splice(index, 1);
+  writeMelodies(melodies);
+
+  const comments = readComments();
+  const filteredComments = comments.filter(c => c.melodyId !== melodyId);
+  if (filteredComments.length !== comments.length) {
+    writeComments(filteredComments);
+  }
+
+  const likes = readLikes();
+  const filteredLikes = likes.filter(l => l.melodyId !== melodyId);
+  if (filteredLikes.length !== likes.length) {
+    writeLikes(filteredLikes);
+  }
+
+  const favorites = readFavorites();
+  const filteredFavorites = favorites.filter(f => f.melodyId !== melodyId);
+  if (filteredFavorites.length !== favorites.length) {
+    writeFavorites(filteredFavorites);
+  }
+
+  return true;
 }
 
 export function readComments(): Comment[] {

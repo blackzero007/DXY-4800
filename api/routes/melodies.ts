@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { Melody, Comment, CommentWithUser, CommentThread, MelodyNote, SortMode, DurationRange, LikeRecord } from '../../shared/types';
-import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord, isFavorited } from '../data/storage';
+import { readMelodies, writeMelodies, readComments, writeComments, findUserById, addLikeRecord, isFavorited, deleteMelodyById } from '../data/storage';
 import { authMiddleware, optionalAuthMiddleware, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -99,7 +99,7 @@ router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Resp
 });
 
 router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
-  const { title, notes, duration }: { title: string; notes: MelodyNote[]; duration: number } = req.body;
+  const { title, description, notes, duration }: { title: string; description?: string; notes: MelodyNote[]; duration: number } = req.body;
 
   if (!req.user) {
     return res.status(401).json({ success: false, data: null, message: '请先登录' });
@@ -112,6 +112,7 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
   const newMelody: Melody = {
     id: generateId(),
     title: title.trim() || '未命名作品',
+    description: description?.trim() || '',
     author: req.user.nickname,
     authorId: req.user.id,
     authorUsername: req.user.username,
@@ -131,7 +132,7 @@ router.post('/melodies', authMiddleware, (req: AuthRequest, res: Response) => {
 
 router.put('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const { title, notes, duration }: { title?: string; notes?: MelodyNote[]; duration?: number } = req.body;
+  const { title, description, notes, duration }: { title?: string; description?: string; notes?: MelodyNote[]; duration?: number } = req.body;
 
   if (!req.user) {
     return res.status(401).json({ success: false, data: null, message: '请先登录' });
@@ -152,6 +153,9 @@ router.put('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) =>
 
   if (title !== undefined) {
     melody.title = title.trim() || '未命名作品';
+  }
+  if (description !== undefined) {
+    melody.description = description.trim() || '';
   }
   if (notes !== undefined && Array.isArray(notes)) {
     melody.notes = notes;
@@ -324,6 +328,33 @@ router.post('/melodies/:id/comments', authMiddleware, (req: AuthRequest, res: Re
   };
 
   res.json({ success: true, data: commentWithUser });
+});
+
+router.delete('/melodies/:id', authMiddleware, (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+
+  if (!req.user) {
+    return res.status(401).json({ success: false, data: null, message: '请先登录' });
+  }
+
+  const melodies = readMelodies();
+  const melody = melodies.find(m => m.id === id);
+
+  if (!melody) {
+    return res.status(404).json({ success: false, data: null, message: '作品不存在' });
+  }
+
+  if (melody.authorId !== req.user.id) {
+    return res.status(403).json({ success: false, data: null, message: '无权限删除此作品' });
+  }
+
+  const deleted = deleteMelodyById(id);
+
+  if (deleted) {
+    res.json({ success: true, data: null, message: '删除成功' });
+  } else {
+    res.status(500).json({ success: false, data: null, message: '删除失败' });
+  }
 });
 
 export default router;

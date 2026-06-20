@@ -26,6 +26,7 @@ export interface DuetMelody {
 export interface Melody {
   id: string;
   title: string;
+  description: string;
   author: string;
   authorId: string;
   authorUsername: string;

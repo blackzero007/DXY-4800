@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X, Edit3, Trash2, AlertTriangle } from 'lucide-react';
 import { useAudio, PRESET_CONFIGS, TimbreConfig } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi, favoritesApi } from '@/services/api';
@@ -31,6 +31,12 @@ const MelodyDetail: React.FC = () => {
   const [replyingTo, setReplyingTo] = useState<{ commentId: string; authorId: string; authorNickname: string; parentId: string } | null>(null);
   const [replyInput, setReplyInput] = useState('');
   const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(new Set());
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number[]>([]);
 
@@ -147,6 +153,69 @@ const MelodyDetail: React.FC = () => {
     if (!melody || !id) return;
     setEditingMelody(id, melody.title, melody.notes, melody.duration);
     navigate(`/editor/${id}`);
+  };
+
+  const handleOpenEditModal = () => {
+    if (!melody) return;
+    setEditTitle(melody.title);
+    setEditDescription(melody.description || '');
+    setShowEditModal(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false);
+    setEditTitle('');
+    setEditDescription('');
+  };
+
+  const handleUpdateMelody = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !editTitle.trim()) return;
+    try {
+      setIsUpdating(true);
+      const res = await melodyApi.update(id, {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+      });
+      if (res.success) {
+        setMelody(prev => prev ? { ...prev, title: editTitle.trim(), description: editDescription.trim() } : null);
+        handleCloseEditModal();
+      } else {
+        alert(res.message || '更新失败');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('更新失败，请稍后重试');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleOpenDeleteModal = () => {
+    setShowDeleteModal(true);
+  };
+
+  const handleCloseDeleteModal = () => {
+    setShowDeleteModal(false);
+  };
+
+  const handleDeleteMelody = async () => {
+    if (!id) return;
+    try {
+      setIsDeleting(true);
+      const res = await melodyApi.remove(id);
+      if (res.success) {
+        handleCloseDeleteModal();
+        navigate('/gallery');
+      } else {
+        alert(res.message || '删除失败');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('删除失败，请稍后重试');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const countAllComments = (threads: CommentThread[]): number => {
@@ -387,7 +456,7 @@ const MelodyDetail: React.FC = () => {
         </button>
 
         <div className="glass-card p-8 mb-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-6">
             <div>
               <h1 className="font-display text-3xl md:text-4xl font-bold text-white mb-2">
                 {melody.title}
@@ -545,13 +614,24 @@ const MelodyDetail: React.FC = () => {
               </div>
 
               {user && melody && user.id === melody.authorId && (
-                <button
-                  onClick={handleEdit}
-                  className="flex items-center gap-2 px-5 py-3 rounded-full bg-neon-cyan/20 hover:bg-neon-cyan/30 text-neon-cyan font-semibold transition-all duration-300 border border-neon-cyan/30 hover:border-neon-cyan/50"
-                >
-                  <Sliders className="w-5 h-5" />
-                  编辑
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleOpenEditModal}
+                    className="flex items-center gap-2 px-4 py-3 rounded-full bg-neon-cyan/20 hover:bg-neon-cyan/30 text-neon-cyan font-semibold transition-all duration-300 border border-neon-cyan/30 hover:border-neon-cyan/50"
+                    title="编辑作品信息"
+                  >
+                    <Edit3 className="w-5 h-5" />
+                    编辑
+                  </button>
+                  <button
+                    onClick={handleOpenDeleteModal}
+                    className="flex items-center gap-2 px-4 py-3 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-400 font-semibold transition-all duration-300 border border-red-500/30 hover:border-red-500/50"
+                    title="删除作品"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                    删除
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -576,6 +656,12 @@ const MelodyDetail: React.FC = () => {
               <span className="text-white/30">暂无音符数据</span>
             )}
           </div>
+
+          {melody.description && (
+            <div className="mt-6 p-4 bg-white/[0.03] rounded-xl border border-white/5">
+              <p className="text-white/70 text-sm leading-relaxed whitespace-pre-wrap">{melody.description}</p>
+            </div>
+          )}
 
           <p className="text-white/40 text-xs mt-4 text-center">
             发布于 {formatDate(melody.createdAt)}
@@ -661,6 +747,119 @@ const MelodyDetail: React.FC = () => {
           )}
         </div>
       </div>
+
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="glass-card p-6 w-full max-w-md mx-4 animate-in zoom-in-95 slide-in-from-bottom-4 duration-200">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="font-display text-xl font-bold text-white">编辑作品</h2>
+              <button
+                onClick={handleCloseEditModal}
+                className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateMelody} className="space-y-4">
+              <div>
+                <label className="block text-white/60 text-sm mb-2">作品名称</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="请输入作品名称"
+                  className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="block text-white/60 text-sm mb-2">作品简介</label>
+                <textarea
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="简单介绍一下你的作品..."
+                  rows={4}
+                  className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-neon-cyan/50 transition-colors resize-none"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCloseEditModal}
+                  disabled={isUpdating}
+                  className="px-5 py-2.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 font-medium transition-all disabled:opacity-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdating || !editTitle.trim()}
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-neon-cyan to-neon-blue text-white font-medium hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                >
+                  {isUpdating ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      保存中...
+                    </>
+                  ) : (
+                    '保存'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="glass-card p-6 w-full max-w-md mx-4 animate-in zoom-in-95 slide-in-from-bottom-4 duration-200">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-6 h-6 text-red-400" />
+              </div>
+              <div>
+                <h2 className="font-display text-xl font-bold text-white">确认删除</h2>
+                <p className="text-white/50 text-sm">此操作无法撤销</p>
+              </div>
+            </div>
+            <div className="bg-white/[0.03] rounded-xl p-4 mb-6 border border-white/5">
+              <p className="text-white/70 text-sm leading-relaxed">
+                确定要删除作品 <span className="text-white font-medium">「{melody?.title}」</span> 吗？
+              </p>
+              <p className="text-white/50 text-xs mt-2">
+                删除后，该作品的所有评论数据也将被一并清除。
+              </p>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={handleCloseDeleteModal}
+                disabled={isDeleting}
+                className="px-5 py-2.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 font-medium transition-all disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleDeleteMelody}
+                disabled={isDeleting}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-red-500 to-red-600 text-white font-medium hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              >
+                {isDeleting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    删除中...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    确认删除
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
