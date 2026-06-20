@@ -59,12 +59,29 @@ export const authApi = {
     request<UserPublic>('/auth/me', {}, true),
 };
 
+export interface PaginationInfo {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+export interface PaginatedMelodies {
+  items: MelodySummary[];
+  pagination: PaginationInfo;
+}
+
 export interface ListMelodiesParams {
   sort?: SortMode;
   search?: string;
   durationRange?: DurationRange;
   noteMin?: number;
   noteMax?: number;
+  page?: number;
+  pageSize?: number;
+  cursor?: string;
 }
 
 export const melodyApi = {
@@ -75,8 +92,11 @@ export const melodyApi = {
     if (params.durationRange) query.append('durationRange', params.durationRange);
     if (params.noteMin !== undefined) query.append('noteMin', String(params.noteMin));
     if (params.noteMax !== undefined) query.append('noteMax', String(params.noteMax));
+    if (params.page !== undefined) query.append('page', String(params.page));
+    if (params.pageSize !== undefined) query.append('pageSize', String(params.pageSize));
+    if (params.cursor) query.append('cursor', params.cursor);
     const queryStr = query.toString();
-    return request<MelodySummary[]>(`/melodies${queryStr ? `?${queryStr}` : ''}`);
+    return request<PaginatedMelodies>(`/melodies${queryStr ? `?${queryStr}` : ''}`);
   },
   get: (id: string) => request<Melody & { hasLiked: boolean; hasFavorited: boolean }>(`/melodies/${id}`),
   create: (data: { title: string; notes: MelodyNote[]; duration: number }) =>

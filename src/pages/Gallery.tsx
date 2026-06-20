@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Clock, Sparkles, Search, X, Music2, Timer } from 'lucide-react';
+import { Flame, Clock, Sparkles, Search, X, Music2, Timer, Loader2 } from 'lucide-react';
 import MelodyCard from '@/components/MelodyCard';
 import { melodyApi, MelodySummary, ListMelodiesParams } from '@/services/api';
 import { SortMode, DurationRange } from '@shared/types';
+
+const PAGE_SIZE = 12;
 
 const DURATION_OPTIONS: { value: DurationRange; label: string; desc: string }[] = [
   { value: 'all', label: '全部', desc: '' },
@@ -12,45 +14,119 @@ const DURATION_OPTIONS: { value: DurationRange; label: string; desc: string }[] 
   { value: 'long', label: '长曲', desc: '>120s' },
 ];
 
+function MelodyCardSkeleton() {
+  return (
+    <div className="glass-card h-72 animate-pulse">
+      <div className="h-32 bg-white/5" />
+      <div className="p-5 space-y-3">
+        <div className="h-5 bg-white/10 rounded w-3/4" />
+        <div className="h-4 bg-white/5 rounded w-1/2" />
+        <div className="h-px bg-white/5" />
+        <div className="flex justify-between">
+          <div className="h-4 bg-white/5 rounded w-20" />
+          <div className="h-6 bg-white/5 rounded-full w-16" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const Gallery: React.FC = () => {
   const navigate = useNavigate();
   const [melodies, setMelodies] = useState<MelodySummary[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('hot');
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [durationRange, setDurationRange] = useState<DurationRange>('all');
   const [noteMin, setNoteMin] = useState<string>('');
   const [noteMax, setNoteMax] = useState<string>('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const isFetchingRef = useRef(false);
+
+  const fetchMelodies = useCallback(async (cursor?: string | null, reset = false) => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+
+    if (reset) {
+      setInitialLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
+    try {
+      const params: ListMelodiesParams = {
+        sort: sortMode,
+        pageSize: PAGE_SIZE,
+      };
+      if (reset) {
+        params.page = 1;
+      } else if (cursor) {
+        params.cursor = cursor;
+      }
+      if (searchText.trim()) params.search = searchText.trim();
+      if (durationRange !== 'all') params.durationRange = durationRange;
+      if (noteMin !== '' && !Number.isNaN(Number(noteMin))) {
+        params.noteMin = Number(noteMin);
+      }
+      if (noteMax !== '' && !Number.isNaN(Number(noteMax))) {
+        params.noteMax = Number(noteMax);
+      }
+
+      const res = await melodyApi.list(params);
+      if (res.success) {
+        const { items, pagination } = res.data;
+        if (reset) {
+          setMelodies(items);
+        } else {
+          setMelodies(prev => [...prev, ...items]);
+        }
+        setHasMore(pagination.hasMore);
+        setNextCursor(pagination.nextCursor);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setInitialLoading(false);
+      setLoadingMore(false);
+      isFetchingRef.current = false;
+    }
+  }, [sortMode, searchText, durationRange, noteMin, noteMax]);
 
   useEffect(() => {
-    const fetchMelodies = async () => {
-      setLoading(true);
-      try {
-        const params: ListMelodiesParams = {
-          sort: sortMode,
-        };
-        if (searchText.trim()) params.search = searchText.trim();
-        if (durationRange !== 'all') params.durationRange = durationRange;
-        if (noteMin !== '' && !Number.isNaN(Number(noteMin))) {
-          params.noteMin = Number(noteMin);
+    fetchMelodies(null, true);
+  }, [fetchMelodies]);
+
+  useEffect(() => {
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+    }
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore && !initialLoading && !isFetchingRef.current) {
+          fetchMelodies(nextCursor);
         }
-        if (noteMax !== '' && !Number.isNaN(Number(noteMax))) {
-          params.noteMax = Number(noteMax);
-        }
-        const res = await melodyApi.list(params);
-        if (res.success) {
-          setMelodies(res.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+      },
+      { rootMargin: '200px' }
+    );
+
+    const sentinel = sentinelRef.current;
+    if (sentinel) {
+      observerRef.current.observe(sentinel);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
       }
     };
-    fetchMelodies();
-  }, [sortMode, searchText, durationRange, noteMin, noteMax]);
+  }, [hasMore, loadingMore, initialLoading, nextCursor, fetchMelodies]);
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
@@ -205,11 +281,11 @@ const Gallery: React.FC = () => {
           </div>
         </div>
 
-        {!loading && !hasActiveFilters && melodies.length === 0 ? (
+        {!initialLoading && !hasActiveFilters && melodies.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-white/40 text-lg">还没有作品，快去创作第一首吧！</p>
           </div>
-        ) : !loading && hasActiveFilters && melodies.length === 0 ? (
+        ) : !initialLoading && hasActiveFilters && melodies.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-white/40 text-lg">没有找到符合条件的作品，试试调整筛选条件吧</p>
             <button
@@ -220,30 +296,46 @@ const Gallery: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {loading
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="glass-card h-72 animate-pulse">
-                    <div className="h-32 bg-white/5" />
-                    <div className="p-5 space-y-3">
-                      <div className="h-5 bg-white/10 rounded w-3/4" />
-                      <div className="h-4 bg-white/5 rounded w-1/2" />
-                      <div className="h-px bg-white/5" />
-                      <div className="flex justify-between">
-                        <div className="h-4 bg-white/5 rounded w-20" />
-                        <div className="h-6 bg-white/5 rounded-full w-16" />
-                      </div>
-                    </div>
-                  </div>
-                ))
-              : melodies.map((melody) => (
-                  <MelodyCard
-                    key={melody.id}
-                    melody={melody}
-                    onClick={() => navigate(`/gallery/${melody.id}`)}
-                  />
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {initialLoading
+                ? Array.from({ length: PAGE_SIZE }).map((_, i) => (
+                    <MelodyCardSkeleton key={i} />
+                  ))
+                : melodies.map((melody) => (
+                    <MelodyCard
+                      key={melody.id}
+                      melody={melody}
+                      onClick={() => navigate(`/gallery/${melody.id}`)}
+                    />
+                  ))}
+            </div>
+
+            {loadingMore && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <MelodyCardSkeleton key={`more-${i}`} />
                 ))}
-          </div>
+              </div>
+            )}
+
+            {loadingMore && (
+              <div className="flex items-center justify-center gap-2 py-6 text-white/40">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="text-sm">加载中...</span>
+              </div>
+            )}
+
+            {!hasMore && !initialLoading && melodies.length > 0 && (
+              <div className="text-center py-8">
+                <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10">
+                  <span className="text-white/30 text-sm">— 没有更多了 —</span>
+                </div>
+              </div>
+            )}
+
+            <div ref={sentinelRef} className="h-1" />
+          </>
         )}
       </div>
     </div>

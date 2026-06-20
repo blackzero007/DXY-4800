@@ -15,6 +15,9 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
   const durationRange = (req.query.durationRange as DurationRange) || 'all';
   const noteMin = req.query.noteMin ? Number(req.query.noteMin) : undefined;
   const noteMax = req.query.noteMax ? Number(req.query.noteMax) : undefined;
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 12));
+  const cursor = (req.query.cursor as string) || '';
   let melodies = readMelodies();
   const userId = req.user?.id;
 
@@ -43,12 +46,26 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
   }
 
   if (sort === 'hot') {
-    melodies = melodies.sort((a, b) => b.likes - a.likes);
+    melodies = melodies.sort((a, b) => b.likes - a.likes || b.createdAt - a.createdAt);
   } else {
     melodies = melodies.sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  const result = melodies.map(m => {
+  if (cursor) {
+    const cursorIndex = melodies.findIndex(m => m.id === cursor);
+    if (cursorIndex !== -1) {
+      melodies = melodies.slice(cursorIndex + 1);
+    }
+  }
+
+  const total = melodies.length;
+  const totalPages = Math.ceil(total / pageSize);
+  const start = cursor ? 0 : (page - 1) * pageSize;
+  const paged = melodies.slice(start, start + pageSize);
+  const hasMore = start + pageSize < total;
+  const nextCursor = paged.length > 0 ? paged[paged.length - 1].id : null;
+
+  const items = paged.map(m => {
     let authorUsername = m.authorUsername;
     if (!authorUsername) {
       const author = findUserById(m.authorId);
@@ -69,7 +86,20 @@ router.get('/melodies', optionalAuthMiddleware, (req: AuthRequest, res: Response
     };
   });
 
-  res.json({ success: true, data: result });
+  res.json({
+    success: true,
+    data: {
+      items,
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalPages,
+        hasMore,
+        nextCursor,
+      },
+    },
+  });
 });
 
 router.get('/melodies/:id', optionalAuthMiddleware, (req: AuthRequest, res: Response) => {
