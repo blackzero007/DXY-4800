@@ -11,6 +11,12 @@ const Favorites: React.FC = () => {
   const [melodies, setMelodies] = useState<MelodySummary[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const handleFavoriteChange = (melodyId: string, hasFavorited: boolean) => {
+    if (!hasFavorited) {
+      setMelodies(prev => prev.filter(m => m.id !== melodyId));
+    }
+  };
+
   useEffect(() => {
     if (!isAuthenticated) {
       setLoading(false);
@@ -111,6 +117,7 @@ const Favorites: React.FC = () => {
                   key={melody.id}
                   melody={melody}
                   onClick={() => navigate(`/gallery/${melody.id}`)}
+                  onFavoriteChange={handleFavoriteChange}
                 />
               ))}
             </div>

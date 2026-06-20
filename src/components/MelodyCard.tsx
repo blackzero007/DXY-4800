@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/authStore';
 interface MelodyCardProps {
   melody: MelodySummary;
   onClick: () => void;
+  onFavoriteChange?: (melodyId: string, hasFavorited: boolean) => void;
 }
 
 const GRADIENT_COLORS = [
@@ -19,7 +20,7 @@ const GRADIENT_COLORS = [
   'from-neon-purple via-neon-pink to-neon-orange',
 ];
 
-const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
+const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick, onFavoriteChange }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
   const { playNoteTimed, startPlaybackTimer } = useAudio();
@@ -122,11 +123,13 @@ const MelodyCard: React.FC<MelodyCardProps> = ({ melody, onClick }) => {
         const res = await favoritesApi.remove(melody.id);
         if (res.success) {
           setFavorited(false);
+          onFavoriteChange?.(melody.id, false);
         }
       } else {
         const res = await favoritesApi.add(melody.id);
         if (res.success) {
           setFavorited(true);
+          onFavoriteChange?.(melody.id, true);
         }
       }
     } catch (err) {
