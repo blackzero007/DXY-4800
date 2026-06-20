@@ -212,12 +212,11 @@ const MelodyDetail: React.FC = () => {
       }
       return;
     }
-    const rootId = comment.parentId || comment.id;
     setReplyingTo({
       commentId: comment.id,
       authorId: comment.authorId,
       authorNickname: comment.author,
-      parentId: rootId,
+      parentId: comment.id,
     });
     setReplyInput(`@${comment.author} `);
   };

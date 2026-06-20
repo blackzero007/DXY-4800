@@ -131,16 +131,20 @@ const INITIAL_MELODIES: Melody[] = [
 const INITIAL_COMMENTS: Comment[] = [
   { id: 'c1', melodyId: 'sample-1', author: '音乐爱好者', authorId: 'user-3', content: '太好听了！求教程', createdAt: Date.now() - 86400000 * 2, parentId: null, replyToUserId: null, replyToUserNickname: null },
   { id: 'c1-r1', melodyId: 'sample-1', author: '肖邦小迷弟', authorId: 'user-1', content: '@音乐爱好者 谢谢支持！可以关注我，之后会出教程的～', createdAt: Date.now() - 86400000 * 2 + 3600000, parentId: 'c1', replyToUserId: 'user-3', replyToUserNickname: '音乐爱好者' },
-  { id: 'c1-r2', melodyId: 'sample-1', author: '音乐爱好者', authorId: 'user-3', content: '@肖邦小迷弟 太感谢了！期待期待！', createdAt: Date.now() - 86400000 * 2 + 7200000, parentId: 'c1', replyToUserId: 'user-1', replyToUserNickname: '肖邦小迷弟' },
+  { id: 'c1-r1-r1', melodyId: 'sample-1', author: '音乐爱好者', authorId: 'user-3', content: '@肖邦小迷弟 太感谢了！已经关注了，坐等教程！', createdAt: Date.now() - 86400000 * 2 + 5400000, parentId: 'c1-r1', replyToUserId: 'user-1', replyToUserNickname: '肖邦小迷弟' },
+  { id: 'c1-r1-r2', melodyId: 'sample-1', author: '莫扎特转世', authorId: 'user-2', content: '@肖邦小迷弟 期待+1！顺便问问用的什么音色呀？', createdAt: Date.now() - 86400000 * 2 + 6000000, parentId: 'c1-r1', replyToUserId: 'user-1', replyToUserNickname: '肖邦小迷弟' },
+  { id: 'c1-r1-r2-r1', melodyId: 'sample-1', author: '肖邦小迷弟', authorId: 'user-1', content: '@莫扎特转世 用的是钢琴音色，比较经典～', createdAt: Date.now() - 86400000 * 2 + 6600000, parentId: 'c1-r1-r2', replyToUserId: 'user-2', replyToUserNickname: '莫扎特转世' },
   { id: 'c2', melodyId: 'sample-1', author: '新手小白', authorId: 'user-1', content: '我也想弹成这样...', createdAt: Date.now() - 86400000, parentId: null, replyToUserId: null, replyToUserNickname: null },
   { id: 'c2-r1', melodyId: 'sample-1', author: '莫扎特转世', authorId: 'user-2', content: '@新手小白 多练习就好啦！先从简单的曲子开始～', createdAt: Date.now() - 86400000 + 1800000, parentId: 'c2', replyToUserId: 'user-1', replyToUserNickname: '新手小白' },
+  { id: 'c2-r1-r1', melodyId: 'sample-1', author: '新手小白', authorId: 'user-1', content: '@莫扎特转世 好的！请问有推荐的入门曲目吗？', createdAt: Date.now() - 86400000 + 2700000, parentId: 'c2-r1', replyToUserId: 'user-2', replyToUserNickname: '莫扎特转世' },
   { id: 'c3', melodyId: 'sample-2', author: '童年回忆', authorId: 'user-2', content: '满满的童年回忆！', createdAt: Date.now() - 86400000, parentId: null, replyToUserId: null, replyToUserNickname: null },
   { id: 'c3-r1', melodyId: 'sample-2', author: '贝多芬铁粉', authorId: 'user-3', content: '@童年回忆 是啊，每次听都想起小时候学琴的日子', createdAt: Date.now() - 86400000 + 3600000, parentId: 'c3', replyToUserId: 'user-2', replyToUserNickname: '童年回忆' },
-  { id: 'c3-r2', melodyId: 'sample-2', author: '童年回忆', authorId: 'user-2', content: '@贝多芬铁粉 哈哈同感！妈妈逼着练琴的日子😂', createdAt: Date.now() - 86400000 + 5400000, parentId: 'c3', replyToUserId: 'user-3', replyToUserNickname: '贝多芬铁粉' },
-  { id: 'c3-r3', melodyId: 'sample-2', author: '肖邦小迷弟', authorId: 'user-1', content: '@童年回忆 经典就是经典！小星星永不过时✨', createdAt: Date.now() - 86400000 + 7200000, parentId: 'c3', replyToUserId: 'user-2', replyToUserNickname: '童年回忆' },
+  { id: 'c3-r1-r1', melodyId: 'sample-2', author: '童年回忆', authorId: 'user-2', content: '@贝多芬铁粉 哈哈同感！妈妈逼着练琴的日子😂', createdAt: Date.now() - 86400000 + 5400000, parentId: 'c3-r1', replyToUserId: 'user-3', replyToUserNickname: '贝多芬铁粉' },
+  { id: 'c3-r2', melodyId: 'sample-2', author: '肖邦小迷弟', authorId: 'user-1', content: '@童年回忆 经典就是经典！小星星永不过时✨', createdAt: Date.now() - 86400000 + 7200000, parentId: 'c3', replyToUserId: 'user-2', replyToUserNickname: '童年回忆' },
   { id: 'c4', melodyId: 'sample-3', author: '古典控', authorId: 'user-1', content: '经典永不过时 🎵', createdAt: Date.now() - 3600000, parentId: null, replyToUserId: null, replyToUserNickname: null },
   { id: 'c5', melodyId: 'sample-3', author: '钢琴初学者', authorId: 'user-2', content: '这个我也能弹！', createdAt: Date.now() - 1800000, parentId: null, replyToUserId: null, replyToUserNickname: null },
   { id: 'c5-r1', melodyId: 'sample-3', author: '贝多芬铁粉', authorId: 'user-3', content: '@钢琴初学者 厉害！加油练习呀💪', createdAt: Date.now() - 900000, parentId: 'c5', replyToUserId: 'user-2', replyToUserNickname: '钢琴初学者' },
+  { id: 'c5-r1-r1', melodyId: 'sample-3', author: '钢琴初学者', authorId: 'user-2', content: '@贝多芬铁粉 谢谢！正在努力中～', createdAt: Date.now() - 600000, parentId: 'c5-r1', replyToUserId: 'user-3', replyToUserNickname: '贝多芬铁粉' },
 ];
 
 const INITIAL_LIKES: LikeRecord[] = [
