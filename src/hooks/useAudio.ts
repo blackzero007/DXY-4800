@@ -17,6 +17,14 @@ export interface TimbreConfig {
   peakGain: number;
 }
 
+export interface SoundSettings {
+  volume: number;
+  reverbWet: number;
+  delayFeedback: number;
+  delayTime: number;
+  delayWet: number;
+}
+
 export const WAVEFORM_LABELS: Record<WaveformType, string> = {
   sine: '正弦波',
   square: '方波',
@@ -66,25 +74,131 @@ export const PRESET_CONFIGS: Record<PresetTimbre, TimbreConfig> = {
   },
 };
 
+const DEFAULT_SOUND_SETTINGS: SoundSettings = {
+  volume: 70,
+  reverbWet: 30,
+  delayFeedback: 30,
+  delayTime: 300,
+  delayWet: 20,
+};
+
+const STORAGE_KEY = 'piano_sound_settings';
+
+function loadSoundSettings(): SoundSettings {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      return { ...DEFAULT_SOUND_SETTINGS, ...JSON.parse(stored) };
+    }
+  } catch {
+    // ignore
+  }
+  return { ...DEFAULT_SOUND_SETTINGS };
+}
+
+function saveSoundSettings(settings: SoundSettings): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore
+  }
+}
+
+function createImpulseResponse(ctx: AudioContext, duration: number, decay: number): AudioBuffer {
+  const rate = ctx.sampleRate;
+  const length = rate * duration;
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let channel = 0; channel < 2; channel++) {
+    const channelData = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+    }
+  }
+  return impulse;
+}
+
 class AudioEngine {
   private audioContext: AudioContext | null = null;
   private activeOscillators: Map<string, { oscillator: OscillatorNode; gainNode: GainNode; pannerNode?: StereoPannerNode }> = new Map();
   private masterGain: GainNode | null = null;
+  private dryGain: GainNode | null = null;
+  private reverbGain: GainNode | null = null;
+  private delayGain: GainNode | null = null;
+  private convolver: ConvolverNode | null = null;
+  private delayNode: DelayNode | null = null;
+  private delayFeedback: GainNode | null = null;
   private timbreConfig: TimbreConfig = PRESET_CONFIGS.piano;
   private currentPreset: PresetTimbre | null = 'piano';
+  private soundSettings: SoundSettings = loadSoundSettings();
   private onTimbreChangeCallbacks: Set<() => void> = new Set();
+  private onSoundSettingsChangeCallbacks: Set<() => void> = new Set();
 
   getContext(): AudioContext {
     if (!this.audioContext) {
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+
       this.masterGain = this.audioContext.createGain();
-      this.masterGain.gain.value = 0.5;
+      this.dryGain = this.audioContext.createGain();
+      this.reverbGain = this.audioContext.createGain();
+      this.delayGain = this.audioContext.createGain();
+      this.convolver = this.audioContext.createConvolver();
+      this.delayNode = this.audioContext.createDelay(5.0);
+      this.delayFeedback = this.audioContext.createGain();
+
+      this.convolver.buffer = createImpulseResponse(this.audioContext, 2.5, 2.5);
+
+      this.applySoundSettings();
+
+      this.dryGain.connect(this.masterGain);
+      this.convolver.connect(this.reverbGain);
+      this.reverbGain.connect(this.masterGain);
+      this.delayNode.connect(this.delayGain);
+      this.delayGain.connect(this.masterGain);
+      this.delayNode.connect(this.delayFeedback);
+      this.delayFeedback.connect(this.delayNode);
       this.masterGain.connect(this.audioContext.destination);
     }
     if (this.audioContext.state === 'suspended') {
       this.audioContext.resume();
     }
     return this.audioContext;
+  }
+
+  private applySoundSettings(): void {
+    if (!this.audioContext || !this.masterGain || !this.reverbGain || !this.delayGain || !this.delayNode || !this.delayFeedback) {
+      return;
+    }
+    const { volume, reverbWet, delayFeedback, delayTime, delayWet } = this.soundSettings;
+    const now = this.audioContext.currentTime;
+    this.masterGain.gain.setTargetAtTime(volume / 100, now, 0.01);
+    this.reverbGain.gain.setTargetAtTime(reverbWet / 100, now, 0.01);
+    this.delayGain.gain.setTargetAtTime(delayWet / 100, now, 0.01);
+    this.delayNode.delayTime.setTargetAtTime(delayTime / 1000, now, 0.01);
+    this.delayFeedback.gain.setTargetAtTime(delayFeedback / 100, now, 0.01);
+  }
+
+  getSoundSettings(): SoundSettings {
+    return { ...this.soundSettings };
+  }
+
+  setSoundSettings(settings: Partial<SoundSettings>): void {
+    this.soundSettings = { ...this.soundSettings, ...settings };
+    saveSoundSettings(this.soundSettings);
+    if (this.audioContext) {
+      this.applySoundSettings();
+    }
+    this.notifySoundSettingsChange();
+  }
+
+  setOnSoundSettingsChange(callback: () => void): () => void {
+    this.onSoundSettingsChangeCallbacks.add(callback);
+    return () => {
+      this.onSoundSettingsChangeCallbacks.delete(callback);
+    };
+  }
+
+  private notifySoundSettingsChange(): void {
+    this.onSoundSettingsChangeCallbacks.forEach((cb) => cb());
   }
 
   getTimbreConfig(): TimbreConfig {
@@ -125,6 +239,23 @@ class AudioEngine {
     return `自定义 · ${WAVEFORM_LABELS[this.timbreConfig.waveform]}`;
   }
 
+  private routeToEffects(source: AudioNode, channel?: 'left' | 'right'): void {
+    let pannerNode: StereoPannerNode | undefined;
+    if (channel) {
+      const ctx = this.getContext();
+      pannerNode = ctx.createStereoPanner();
+      pannerNode.pan.value = channel === 'left' ? -1 : 1;
+      source.connect(pannerNode);
+      pannerNode.connect(this.dryGain!);
+      pannerNode.connect(this.convolver!);
+      pannerNode.connect(this.delayNode!);
+    } else {
+      source.connect(this.dryGain!);
+      source.connect(this.convolver!);
+      source.connect(this.delayNode!);
+    }
+  }
+
   private createSignalChain(ctx: AudioContext, pianoKey: PianoKey, channel?: 'left' | 'right'): { oscillator: OscillatorNode; gainNode: GainNode; pannerNode?: StereoPannerNode } {
     const { waveform, filterType, filterFreq, filterQ, attackTime, decayTime, sustainLevel, peakGain } = this.timbreConfig;
 
@@ -146,18 +277,9 @@ class AudioEngine {
 
     oscillator.connect(filter);
     filter.connect(gainNode);
+    this.routeToEffects(gainNode, channel);
 
-    let pannerNode: StereoPannerNode | undefined;
-    if (channel) {
-      pannerNode = ctx.createStereoPanner();
-      pannerNode.pan.value = channel === 'left' ? -1 : 1;
-      gainNode.connect(pannerNode);
-      pannerNode.connect(this.masterGain!);
-    } else {
-      gainNode.connect(this.masterGain!);
-    }
-
-    return { oscillator, gainNode, pannerNode };
+    return { oscillator, gainNode, pannerNode: undefined };
   }
 
   playNote(pianoKey: PianoKey, channel?: 'left' | 'right'): void {
@@ -214,15 +336,7 @@ class AudioEngine {
 
     oscillator.connect(filter);
     filter.connect(gainNode);
-
-    if (channel) {
-      const pannerNode = ctx.createStereoPanner();
-      pannerNode.pan.value = channel === 'left' ? -1 : 1;
-      gainNode.connect(pannerNode);
-      pannerNode.connect(this.masterGain!);
-    } else {
-      gainNode.connect(this.masterGain!);
-    }
+    this.routeToEffects(gainNode, channel);
 
     oscillator.start(start);
     oscillator.stop(sustainEnd + releaseTime + 0.05);
@@ -234,10 +348,20 @@ const audioEngine = new AudioEngine();
 export function useAudio() {
   const startTimeRef = useRef<number>(0);
   const [timbreName, setTimbreName] = useState(audioEngine.getCurrentTimbreName());
+  const [soundSettings, setSoundSettingsState] = useState<SoundSettings>(audioEngine.getSoundSettings());
 
   useEffect(() => {
     const unsubscribe = audioEngine.setOnTimbreChange(() => {
       setTimbreName(audioEngine.getCurrentTimbreName());
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = audioEngine.setOnSoundSettingsChange(() => {
+      setSoundSettingsState(audioEngine.getSoundSettings());
     });
     return () => {
       unsubscribe();
@@ -283,6 +407,14 @@ export function useAudio() {
     return audioEngine.getCurrentPreset();
   }, []);
 
+  const setSoundSettings = useCallback((settings: Partial<SoundSettings>) => {
+    audioEngine.setSoundSettings(settings);
+  }, []);
+
+  const getSoundSettings = useCallback((): SoundSettings => {
+    return audioEngine.getSoundSettings();
+  }, []);
+
   return {
     playNote,
     stopNote,
@@ -294,5 +426,8 @@ export function useAudio() {
     getTimbreConfig,
     getCurrentPreset,
     timbreName,
+    soundSettings,
+    setSoundSettings,
+    getSoundSettings,
   };
 }

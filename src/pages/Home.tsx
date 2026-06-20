@@ -5,6 +5,7 @@ import Piano from '@/components/Piano';
 import RecordingControls from '@/components/RecordingControls';
 import TimbreSelector from '@/components/TimbreSelector';
 import Metronome from '@/components/Metronome';
+import SoundSettings from '@/components/SoundSettings';
 import { useAudio } from '@/hooks/useAudio';
 import { melodyApi } from '@/services/api';
 import { MelodyNote } from '@shared/types';
@@ -62,6 +63,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="relative z-10 min-h-screen pb-20">
+      <SoundSettings />
       <div className="max-w-5xl mx-auto px-6 pt-8">
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-5">

@@ -4,6 +4,7 @@ import DuetPiano from '@/components/DuetPiano';
 import DuetRecordingControls from '@/components/DuetRecordingControls';
 import TimbreSelector from '@/components/TimbreSelector';
 import Metronome from '@/components/Metronome';
+import SoundSettings from '@/components/SoundSettings';
 import { useAudio } from '@/hooks/useAudio';
 import { useDuetRecordingStore } from '@/store/duetRecordingStore';
 
@@ -21,6 +22,7 @@ const Duet: React.FC = () => {
 
   return (
     <div className="relative z-10 min-h-screen pb-20">
+      <SoundSettings />
       <div className="max-w-7xl mx-auto px-6 pt-8">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-5">
