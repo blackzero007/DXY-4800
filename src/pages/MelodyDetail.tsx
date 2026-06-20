@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders } from 'lucide-react';
-import { useAudio } from '@/hooks/useAudio';
+import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, FileAudio, FileJson, File } from 'lucide-react';
+import { useAudio, PRESET_CONFIGS, TimbreConfig } from '@/hooks/useAudio';
 import { PIANO_KEYS } from '@/utils/pianoKeys';
 import { melodyApi, favoritesApi } from '@/services/api';
 import { Melody, CommentWithUser } from '@shared/types';
 import { useAuthStore } from '@/store/authStore';
 import { useRecordingStore } from '@/store/recordingStore';
+import { exportMidi, exportWav, exportJson, sanitizeFilename } from '@/utils/exportUtils';
 
 const MelodyDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { playNoteTimed, startPlaybackTimer } = useAudio();
+  const { playNoteTimed, startPlaybackTimer, getTimbreConfig, timbreName } = useAudio();
   const { isAuthenticated, user } = useAuthStore();
   const { setEditingMelody } = useRecordingStore();
 
@@ -23,6 +24,11 @@ const MelodyDetail: React.FC = () => {
   const [hasFavorited, setHasFavorited] = useState(false);
   const [commentInput, setCommentInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [selectedTimbre, setSelectedTimbre] = useState<'current' | 'piano' | 'organ' | 'musicbox'>('current');
+  const [selectedBpm, setSelectedBpm] = useState(120);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -183,10 +189,71 @@ const MelodyDetail: React.FC = () => {
   };
 
   useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
     return () => {
       timeoutRef.current.forEach(clearTimeout);
     };
   }, []);
+
+  const handleExportMidi = async () => {
+    if (!melody) return;
+    try {
+      setExporting('midi');
+      const filename = sanitizeFilename(melody.title);
+      await exportMidi(melody.notes, filename, selectedBpm);
+    } catch (err) {
+      console.error('MIDI 导出失败:', err);
+      alert('MIDI 导出失败，请重试');
+    } finally {
+      setExporting(null);
+      setShowExportMenu(false);
+    }
+  };
+
+  const handleExportWav = async () => {
+    if (!melody) return;
+    try {
+      setExporting('wav');
+      const filename = sanitizeFilename(melody.title);
+      let timbreConfig: TimbreConfig;
+      if (selectedTimbre === 'current') {
+        timbreConfig = getTimbreConfig();
+      } else {
+        timbreConfig = PRESET_CONFIGS[selectedTimbre];
+      }
+      await exportWav(melody.notes, filename, timbreConfig);
+    } catch (err) {
+      console.error('WAV 导出失败:', err);
+      alert('WAV 导出失败，请重试');
+    } finally {
+      setExporting(null);
+      setShowExportMenu(false);
+    }
+  };
+
+  const handleExportJson = () => {
+    if (!melody) return;
+    try {
+      setExporting('json');
+      const filename = sanitizeFilename(melody.title);
+      exportJson(melody.notes, filename);
+    } catch (err) {
+      console.error('JSON 导出失败:', err);
+      alert('JSON 导出失败，请重试');
+    } finally {
+      setExporting(null);
+      setShowExportMenu(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -276,6 +343,103 @@ const MelodyDetail: React.FC = () => {
                 <Heart className={`w-5 h-5 ${hasLiked ? 'fill-current' : ''}`} />
                 <span>{likes}</span>
               </button>
+
+              <div className="relative" ref={exportMenuRef}>
+                <button
+                  onClick={() => setShowExportMenu(!showExportMenu)}
+                  disabled={exporting !== null}
+                  className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 text-white/70 border border-white/10 hover:text-neon-pink hover:border-neon-pink/30 hover:bg-neon-pink/10 font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>{exporting ? '导出中...' : '导出'}</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
+                </button>
+
+                {showExportMenu && (
+                  <div className="absolute top-full right-0 mt-2 w-80 glass-card p-4 z-50 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+                    <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
+                      <Download className="w-4 h-4 text-neon-pink" />
+                      导出作品
+                    </h3>
+
+                    <div className="mb-4 p-3 bg-white/5 rounded-lg border border-white/10">
+                      <label className="block text-white/60 text-sm mb-2">MIDI 速度 (BPM)</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min="60"
+                          max="200"
+                          value={selectedBpm}
+                          onChange={(e) => setSelectedBpm(Number(e.target.value))}
+                          className="flex-1 accent-neon-pink"
+                        />
+                        <span className="text-white font-mono text-sm w-10 text-right">{selectedBpm}</span>
+                      </div>
+                    </div>
+
+                    <div className="mb-4 p-3 bg-white/5 rounded-lg border border-white/10">
+                      <label className="block text-white/60 text-sm mb-2">WAV 音色</label>
+                      <select
+                        value={selectedTimbre}
+                        onChange={(e) => setSelectedTimbre(e.target.value as any)}
+                        className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-neon-pink/50"
+                      >
+                        <option value="current">当前音色 ({timbreName})</option>
+                        <option value="piano">钢琴</option>
+                        <option value="organ">风琴</option>
+                        <option value="musicbox">八音盒</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <button
+                        onClick={handleExportMidi}
+                        disabled={exporting !== null}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-white/5 hover:bg-neon-purple/10 text-white hover:text-neon-purple border border-white/10 hover:border-neon-purple/30 transition-all duration-200 disabled:opacity-50"
+                      >
+                        <FileAudio className="w-5 h-5" />
+                        <div className="text-left flex-1">
+                          <div className="font-medium">MIDI (.mid)</div>
+                          <div className="text-xs text-white/40">标准 MIDI 文件，通用音乐格式</div>
+                        </div>
+                        {exporting === 'midi' && (
+                          <div className="w-4 h-4 border-2 border-neon-purple/30 border-t-neon-purple rounded-full animate-spin" />
+                        )}
+                      </button>
+
+                      <button
+                        onClick={handleExportWav}
+                        disabled={exporting !== null}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-white/5 hover:bg-neon-cyan/10 text-white hover:text-neon-cyan border border-white/10 hover:border-neon-cyan/30 transition-all duration-200 disabled:opacity-50"
+                      >
+                        <FileAudio className="w-5 h-5" />
+                        <div className="text-left flex-1">
+                          <div className="font-medium">WAV 音频 (.wav)</div>
+                          <div className="text-xs text-white/40">无损音频，包含当前音色效果</div>
+                        </div>
+                        {exporting === 'wav' && (
+                          <div className="w-4 h-4 border-2 border-neon-cyan/30 border-t-neon-cyan rounded-full animate-spin" />
+                        )}
+                      </button>
+
+                      <button
+                        onClick={handleExportJson}
+                        disabled={exporting !== null}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-white/5 hover:bg-neon-pink/10 text-white hover:text-neon-pink border border-white/10 hover:border-neon-pink/30 transition-all duration-200 disabled:opacity-50"
+                      >
+                        <FileJson className="w-5 h-5" />
+                        <div className="text-left flex-1">
+                          <div className="font-medium">JSON 数据 (.json)</div>
+                          <div className="text-xs text-white/40">原始旋律数据，便于二次开发</div>
+                        </div>
+                        {exporting === 'json' && (
+                          <div className="w-4 h-4 border-2 border-neon-pink/30 border-t-neon-pink rounded-full animate-spin" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {user && melody && user.id === melody.authorId && (
                 <button
