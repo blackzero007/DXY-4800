@@ -44,13 +44,13 @@ const Duet: React.FC = () => {
             <div className="text-white/60 text-sm space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span>白键:</span>
-                {['A', 'S', 'D', 'F', 'G', 'H', 'J'].map(k => (
+                {['Q', 'W', 'E', 'R', 'T', 'A', 'S'].map(k => (
                   <kbd key={k} className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono text-xs border border-red-500/30">{k}</kbd>
                 ))}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span>黑键:</span>
-                {['Q', 'W', 'E', 'R', 'T'].map(k => (
+                {['1', '2', '4', '5', '6'].map(k => (
                   <kbd key={k} className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-mono text-xs border border-red-500/30">{k}</kbd>
                 ))}
               </div>
@@ -65,13 +65,13 @@ const Duet: React.FC = () => {
             <div className="text-white/60 text-sm space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span>白键:</span>
-                {['Z', 'X', 'C', 'V', 'B', 'N', 'M'].map(k => (
+                {['Y', 'U', 'I', 'O', 'P', 'H', 'J'].map(k => (
                   <kbd key={k} className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono text-xs border border-blue-500/30">{k}</kbd>
                 ))}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span>黑键:</span>
-                {['Y', 'U', 'I', 'O', 'P'].map(k => (
+                {['8', '9', '0', '-', '='].map(k => (
                   <kbd key={k} className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono text-xs border border-blue-500/30">{k}</kbd>
                 ))}
               </div>
