@@ -42,6 +42,7 @@ const MelodyEditor: React.FC = () => {
   const [saveAsNewSuccess, setSaveAsNewSuccess] = useState(false);
   const [loading, setLoading] = useState(!!id);
   const [titleInput, setTitleInput] = useState(editingTitle || '未命名作品');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const playbackTimeoutRef = useRef<number[]>([]);
@@ -64,6 +65,7 @@ const MelodyEditor: React.FC = () => {
       if (res.success) {
         setEditingMelody(melodyId, res.data.title, res.data.notes, res.data.duration);
         setTitleInput(res.data.title);
+        setSelectedTags(Array.isArray(res.data.tags) ? [...res.data.tags] : []);
       } else {
         alert(res.message || '加载失败');
         navigate('/gallery');
@@ -222,6 +224,18 @@ const MelodyEditor: React.FC = () => {
     transposeAll(semitones);
   };
 
+  const AVAILABLE_TAGS = ['古典', '流行', '练习', '原创', '即兴'];
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev => {
+      if (prev.includes(tag)) {
+        return prev.filter(t => t !== tag);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, tag];
+    });
+  };
+
   const handleSave = async () => {
     if (recordedNotes.length === 0) return;
     
@@ -235,6 +249,7 @@ const MelodyEditor: React.FC = () => {
           title: titleInput.trim() || '未命名作品',
           notes: recordedNotes,
           duration: finalDuration,
+          tags: selectedTags,
         });
         if (res.success) {
           setSaveSuccess(true);
@@ -271,6 +286,7 @@ const MelodyEditor: React.FC = () => {
         title: titleInput.trim() || '未命名作品',
         notes: recordedNotes,
         duration: finalDuration,
+        tags: selectedTags,
       });
       if (res.success) {
         setSaveAsNewSuccess(true);
@@ -349,6 +365,27 @@ const MelodyEditor: React.FC = () => {
               <span className="text-white/30">·</span>
               <span>{recordedNotes.length} 音符</span>
             </div>
+          </div>
+
+          <div className="flex items-center gap-3 mb-6">
+            <span className="text-white/40 text-sm shrink-0">标签：</span>
+            <div className="flex gap-2 flex-wrap">
+              {AVAILABLE_TAGS.map(tag => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => toggleTag(tag)}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
+                    selectedTags.includes(tag)
+                      ? 'bg-gradient-to-r from-neon-cyan to-neon-blue text-white shadow-lg'
+                      : 'text-white/50 hover:text-white hover:bg-white/5 border border-white/10'
+                  }`}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+            <span className="text-white/20 text-xs ml-auto shrink-0">可选 1-3 个</span>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
