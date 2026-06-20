@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Play, Pause, Heart, Send, User, Clock, Music2, MessageCircle, LogIn, Sliders, Download, ChevronDown, ChevronRight, ChevronUp, FileAudio, FileJson, File, Reply, X, Edit3, Trash2, AlertTriangle, Share2 } from 'lucide-react';
 import { useAudio, PRESET_CONFIGS, TimbreConfig } from '@/hooks/useAudio';
@@ -20,6 +20,7 @@ const MelodyDetail: React.FC = () => {
   const [melody, setMelody] = useState<(Melody & { hasLiked: boolean; hasFavorited: boolean }) | null>(null);
   const [comments, setComments] = useState<CommentThread[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
   const [likes, setLikes] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
   const [hasFavorited, setHasFavorited] = useState(false);
@@ -42,6 +43,146 @@ const MelodyDetail: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number[]>([]);
+  const playbackOffsetRef = useRef(0);
+  const playbackStartRef = useRef(0);
+  const rafRef = useRef<number>(0);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
+
+  const getTotalDuration = useCallback(() => {
+    if (!melody) return 0;
+    return Math.max(
+      melody.duration,
+      ...melody.notes.map((n) => n.startTime + n.duration)
+    );
+  }, [melody]);
+
+  const scheduleNotesFrom = useCallback((offset: number) => {
+    if (!melody) return;
+    timeoutRef.current.forEach(clearTimeout);
+    timeoutRef.current = [];
+
+    melody.notes.forEach((noteData) => {
+      const noteEnd = noteData.startTime + noteData.duration;
+      if (noteEnd <= offset) return;
+      const pianoKey = PIANO_KEYS.find((k) => k.note === noteData.note);
+      if (pianoKey) {
+        const delay = Math.max(0, noteData.startTime - offset);
+        const remainingDuration = noteEnd - Math.max(offset, noteData.startTime);
+        const timeoutId = window.setTimeout(() => {
+          playNoteTimed(pianoKey, 0, remainingDuration);
+        }, delay * 1000);
+        timeoutRef.current.push(timeoutId);
+      }
+    });
+
+    const totalDuration = getTotalDuration();
+    const endTimeout = window.setTimeout(() => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+      playbackOffsetRef.current = 0;
+    }, (totalDuration - offset) * 1000 + 500);
+    timeoutRef.current.push(endTimeout);
+  }, [melody, playNoteTimed, getTotalDuration]);
+
+  useEffect(() => {
+    if (!isPlaying) {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+      return;
+    }
+    playbackStartRef.current = performance.now();
+    const tick = () => {
+      if (!isPlaying) return;
+      const elapsed = (performance.now() - playbackStartRef.current) / 1000;
+      const t = playbackOffsetRef.current + elapsed;
+      const total = getTotalDuration();
+      setCurrentTime(Math.min(t, total));
+      if (t < total) {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+    };
+  }, [isPlaying, getTotalDuration]);
+
+  const handlePlay = () => {
+    if (!melody) return;
+    if (isPlaying) {
+      timeoutRef.current.forEach(clearTimeout);
+      timeoutRef.current = [];
+      setIsPlaying(false);
+      return;
+    }
+
+    setIsPlaying(true);
+    startPlaybackTimer();
+    playbackOffsetRef.current = currentTime;
+    scheduleNotesFrom(currentTime);
+  };
+
+  const handleSeek = useCallback((seekTime: number) => {
+    const total = getTotalDuration();
+    seekTime = Math.max(0, Math.min(seekTime, total));
+    if (isPlaying) {
+      timeoutRef.current.forEach(clearTimeout);
+      timeoutRef.current = [];
+      playbackOffsetRef.current = seekTime;
+      playbackStartRef.current = performance.now();
+      startPlaybackTimer();
+      scheduleNotesFrom(seekTime);
+    }
+    setCurrentTime(seekTime);
+  }, [isPlaying, getTotalDuration, startPlaybackTimer, scheduleNotesFrom]);
+
+  const handleProgressBarClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const bar = progressBarRef.current;
+    if (!bar) return;
+    const rect = bar.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, x / rect.width));
+    handleSeek(ratio * getTotalDuration());
+  }, [handleSeek, getTotalDuration]);
+
+  const handleProgressBarMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    isDraggingRef.current = true;
+    handleProgressBarClick(e);
+
+    const onMouseMove = (ev: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const rect = bar.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const ratio = Math.max(0, Math.min(1, x / rect.width));
+      const seekTime = ratio * getTotalDuration();
+      setCurrentTime(seekTime);
+      if (isPlaying) {
+        timeoutRef.current.forEach(clearTimeout);
+        timeoutRef.current = [];
+        playbackOffsetRef.current = seekTime;
+        playbackStartRef.current = performance.now();
+        startPlaybackTimer();
+        scheduleNotesFrom(seekTime);
+      }
+    };
+
+    const onMouseUp = () => {
+      isDraggingRef.current = false;
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [handleProgressBarClick, getTotalDuration, isPlaying, startPlaybackTimer, scheduleNotesFrom]);
 
   useEffect(() => {
     if (!id) return;
@@ -69,38 +210,6 @@ const MelodyDetail: React.FC = () => {
     };
     fetchData();
   }, [id]);
-
-  const handlePlay = () => {
-    if (!melody) return;
-    if (isPlaying) {
-      timeoutRef.current.forEach(clearTimeout);
-      timeoutRef.current = [];
-      setIsPlaying(false);
-      return;
-    }
-
-    setIsPlaying(true);
-    startPlaybackTimer();
-
-    melody.notes.forEach((noteData) => {
-      const pianoKey = PIANO_KEYS.find((k) => k.note === noteData.note);
-      if (pianoKey) {
-        const timeoutId = window.setTimeout(() => {
-          playNoteTimed(pianoKey, 0, noteData.duration);
-        }, noteData.startTime * 1000);
-        timeoutRef.current.push(timeoutId);
-      }
-    });
-
-    const totalDuration = Math.max(
-      melody.duration * 1000,
-      ...melody.notes.map((n) => (n.startTime + n.duration) * 1000)
-    );
-    const endTimeout = window.setTimeout(() => {
-      setIsPlaying(false);
-    }, totalDuration + 500);
-    timeoutRef.current.push(endTimeout);
-  };
 
   const handleLike = async () => {
     if (!id || hasLiked) return;
@@ -379,6 +488,9 @@ const MelodyDetail: React.FC = () => {
   useEffect(() => {
     return () => {
       timeoutRef.current.forEach(clearTimeout);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
     };
   }, []);
 
@@ -505,7 +617,7 @@ const MelodyDetail: React.FC = () => {
                 }`}
               >
                 {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 ml-0.5 fill-current" />}
-                {isPlaying ? '停止播放' : '播放全曲'}
+                {isPlaying ? '暂停' : '播放全曲'}
               </button>
 
               <button
@@ -666,21 +778,56 @@ const MelodyDetail: React.FC = () => {
             {melody.notes.length > 0 ? melody.notes.slice(0, 80).map((note, i) => {
               const keyIndex = PIANO_KEYS.findIndex(k => k.note === note.note);
               const height = 20 + (keyIndex / PIANO_KEYS.length) * 80;
+              const isNoteActive = isPlaying && currentTime >= note.startTime && currentTime <= note.startTime + note.duration;
               return (
                 <div
                   key={i}
                   className="w-1.5 rounded-full transition-all duration-100"
                   style={{
                     height: `${height}%`,
-                    background: `linear-gradient(to top, #ff6b9d, #4834d4, #00cec9)`,
+                    background: isNoteActive
+                      ? 'linear-gradient(to top, #ff6b9d, #ffffff, #00cec9)'
+                      : 'linear-gradient(to top, #ff6b9d, #4834d4, #00cec9)',
                     animationDelay: `${note.startTime}s`,
-                    opacity: isPlaying ? 1 : 0.5,
+                    opacity: isNoteActive ? 1 : isPlaying ? 0.4 : 0.5,
+                    boxShadow: isNoteActive ? '0 0 8px #ff6b9d, 0 0 16px #4834d4' : 'none',
+                    transform: isNoteActive ? 'scaleY(1.15)' : 'scaleY(1)',
                   }}
                 />
               );
             }) : (
               <span className="text-white/30">暂无音符数据</span>
             )}
+          </div>
+
+          <div className="mt-4">
+            <div className="flex items-center justify-between text-xs text-white/50 mb-1.5 font-mono">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(getTotalDuration())}</span>
+            </div>
+            <div
+              ref={progressBarRef}
+              className="relative h-2 bg-white/10 rounded-full cursor-pointer group"
+              onClick={handleProgressBarClick}
+              onMouseDown={handleProgressBarMouseDown}
+            >
+              <div
+                className="absolute top-0 left-0 h-full rounded-full transition-[width] duration-75"
+                style={{
+                  width: `${getTotalDuration() > 0 ? (currentTime / getTotalDuration()) * 100 : 0}%`,
+                  background: 'linear-gradient(90deg, #ff6b9d, #4834d4, #00cec9)',
+                }}
+              />
+              <div
+                className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white shadow-lg shadow-neon-purple/50 transition-[left] duration-75 opacity-0 group-hover:opacity-100"
+                style={{
+                  left: `${getTotalDuration() > 0 ? (currentTime / getTotalDuration()) * 100 : 0}%`,
+                  transform: 'translate(-50%, -50%)',
+                  background: 'linear-gradient(135deg, #ff6b9d, #4834d4)',
+                  border: '2px solid rgba(255,255,255,0.8)',
+                }}
+              />
+            </div>
           </div>
 
           {melody.description && (
